@@ -10,7 +10,7 @@ class Baozi extends ComicSource {
   minAppVersion = "1.0.0";
 
   // 更新链接
-  url = "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/baozi.js";
+  url = "https://venera-sources-hub.app.workbuddy.host/baozi.js?sharecode=RMKCKO4DMZ";
 
   settings = {
     language: {

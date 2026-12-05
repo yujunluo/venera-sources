@@ -4,7 +4,7 @@ class ComicWalker extends ComicSource {
   version = "1.0.1";
   minAppVersion = "1.6.0";
   url =
-    "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/comic_walker.js";
+    "https://venera-sources-hub.app.workbuddy.host/comic_walker.js?sharecode=RMKCKO4DMZ";
 
   api_key = "ytBrdQ2ZYdRQguqEusVLxQVUgakNnVht";
 

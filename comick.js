@@ -4,7 +4,7 @@ class Comick extends ComicSource {
     version = "1.2.0"
     minAppVersion = "1.4.0"
     // update url
-    url = "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/comick.js"
+    url = "https://venera-sources-hub.app.workbuddy.host/comick.js?sharecode=RMKCKO4DMZ"
 
     settings = {
         domains: {

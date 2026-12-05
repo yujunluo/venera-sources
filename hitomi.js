@@ -1000,7 +1000,7 @@ class Hitomi extends ComicSource {
   minAppVersion = "1.4.6";
 
   // update url
-  url = "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/hitomi.js";
+  url = "https://venera-sources-hub.app.workbuddy.host/hitomi.js?sharecode=RMKCKO4DMZ";
 
   galleryCache = [];
   categoryResultCache = undefined;

@@ -13,7 +13,7 @@ class CCC extends ComicSource {
     minAppVersion = "1.6.0"
 
     // update url
-    url = "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/ccc.js"
+    url = "https://venera-sources-hub.app.workbuddy.host/ccc.js?sharecode=RMKCKO4DMZ"
 
     apiUrl = "https://api.creative-comic.tw"
 

@@ -8,7 +8,7 @@ class Kavita extends ComicSource {
 
     minAppVersion = "1.4.0"
 
-    url = "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/kavita.js"
+    url = "https://venera-sources-hub.app.workbuddy.host/kavita.js?sharecode=RMKCKO4DMZ"
 
     settings = {
         base_url: {

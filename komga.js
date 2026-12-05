@@ -8,7 +8,7 @@ class Komga extends ComicSource {
 
 	minAppVersion = "1.4.0"
 
-	url = "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/komga.js"
+	url = "https://venera-sources-hub.app.workbuddy.host/komga.js?sharecode=RMKCKO4DMZ"
 
 	settings = {
 		base_url: {

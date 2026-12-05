@@ -181,7 +181,7 @@ class MyComic extends ComicSource {
 
     minAppVersion = "1.4.6";
 
-    url = "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/mycomic.js";
+    url = "https://venera-sources-hub.app.workbuddy.host/mycomic.js?sharecode=RMKCKO4DMZ";
 
     init() {
         // Check if cf_clearance cookie exists; if not, the user may need to "login"

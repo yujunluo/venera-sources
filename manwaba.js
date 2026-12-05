@@ -13,7 +13,7 @@ class ManWaBa extends ComicSource {
   minAppVersion = "1.4.0";
 
   // update url
-  url = "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/manwaba.js";
+  url = "https://venera-sources-hub.app.workbuddy.host/manwaba.js?sharecode=RMKCKO4DMZ";
 
   //修改域名不能用问题
   api = "https://mwuu.cc/api";
