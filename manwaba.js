@@ -13,7 +13,7 @@ class ManWaBa extends ComicSource {
   minAppVersion = "1.4.0";
 
   // update url
-  https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manwaba.js;
+  url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manwaba.js";
 
   // mwuu.cc 现在 301 到 manwauu.cc，直接用新域名，省一次跳转
   api = "https://manwauu.cc/api";

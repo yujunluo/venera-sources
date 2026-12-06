@@ -30,7 +30,7 @@ class DM5 extends ComicSource {
 
     minAppVersion = "1.6.0";
 
-    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/dm5.js;
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/dm5.js";
 
     settings = {
         domain: {

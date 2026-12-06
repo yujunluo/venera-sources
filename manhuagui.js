@@ -8,7 +8,7 @@ class ManHuaGui extends ComicSource {
 
   minAppVersion = "1.4.0";
 
-  https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manhuagui.js;
+  url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manhuagui.js";
 
   baseUrl = "https://www.manhuagui.com";
 

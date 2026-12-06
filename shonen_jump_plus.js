@@ -3,7 +3,7 @@ class ShonenJumpPlus extends ComicSource {
   key = "shonen_jump_plus";
   version = "1.1.2";
   minAppVersion = "1.2.1";
-  https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/shonen_jump_plus.js;
+  url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/shonen_jump_plus.js";
 
   deviceId = this.generateDeviceId();
   bearerToken = null;

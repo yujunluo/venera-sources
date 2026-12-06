@@ -121,7 +121,7 @@ class Goda extends ComicSource {
   minAppVersion = "1.4.0"
 
   // 更新地址
-  https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/goda.js
+  url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/goda.js"
 
   settings = {
     domains: {

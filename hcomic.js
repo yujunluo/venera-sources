@@ -10,7 +10,7 @@ class HComic extends ComicSource {
     minAppVersion = "1.6.0"
 
     // Update url
-    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/hcomic.js
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/hcomic.js"
 
     baseUrl = "https://h-comic.com"
 

@@ -11,7 +11,7 @@ class Komiic extends ComicSource {
     minAppVersion = "1.0.0"
 
     // 更新链接
-    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/komiic.js
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/komiic.js"
 
     get headers() {
         let token = this.loadData('token')

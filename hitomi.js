@@ -193,7 +193,8 @@ async function get_url_at_range(url, range) {
 async function get_node_at_address(field, address) {
   if (!galleries_index_version)
     throw new Error("galleries_index_version is not set");
-  const https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/hitomi.js +
+  const url =
+    "https://" +
     domain +
     "/" +
     "galleriesindex/galleries." +
@@ -999,7 +1000,7 @@ class Hitomi extends ComicSource {
   minAppVersion = "1.4.6";
 
   // update url
-  url = "https://venera-sources-hub.app.workbuddy.host/hitomi.js?sharecode=RMKCKO4DMZ";
+  url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/hitomi.js";
 
   galleryCache = [];
   categoryResultCache = undefined;

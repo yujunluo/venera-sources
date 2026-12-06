@@ -7,7 +7,7 @@ class Picacg extends ComicSource {
 
     minAppVersion = "1.0.0"
 
-    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/picacg.js
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/picacg.js"
 
     static defaultApiUrl = "https://picaapi.picacomic.com"
 

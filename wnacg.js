@@ -12,7 +12,7 @@ class Wnacg extends ComicSource {
     minAppVersion = "1.0.0"
 
     // update url
-    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/wnacg.js
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/wnacg.js"
 
     static domains = [];
 

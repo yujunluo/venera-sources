@@ -4,7 +4,7 @@ class Lanraragi extends ComicSource {
     key = "lanraragi"
     version = "1.2.0"
     minAppVersion = "1.4.0"
-    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/lanraragi.js
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/lanraragi.js"
 
     settings = {
         api: { title: "API", type: "input", default: "http://lrr.tvc-16.science" },

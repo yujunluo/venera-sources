@@ -20,7 +20,7 @@ class Baozi extends ComicSource {
   }
 
   // 更新链接
-  https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/baozi.js;
+  url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/baozi.js";
 
   settings = {
     language: {

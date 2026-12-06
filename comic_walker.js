@@ -3,7 +3,7 @@ class ComicWalker extends ComicSource {
   key = "comic_walker";
   version = "1.0.1";
   minAppVersion = "1.6.0";
-  https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/comic_walker.js;
+  url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/comic_walker.js";
 
   api_key = "ytBrdQ2ZYdRQguqEusVLxQVUgakNnVht";
 

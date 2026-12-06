@@ -8,11 +8,11 @@ class KalaManhua extends ComicSource {
 
     key = "kalamanhua"
 
-    version = "1.0.1"
+    version = "1.0.2"
 
     minAppVersion = "1.6.3"
 
-    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/kalamanhua.js
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/kalamanhua.js"
 
     UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 

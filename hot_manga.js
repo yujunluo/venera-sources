@@ -14,7 +14,7 @@ class HotManga extends ComicSource {
 
     minAppVersion = "1.6.0"
 
-    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/hot_manga.js;
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/hot_manga.js";
 
     static defaultImageQuality = "1500"
 

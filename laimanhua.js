@@ -22,7 +22,7 @@ class Laimanhua extends ComicSource {
 
     minAppVersion = "1.6.3";
 
-    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/laimanhua.js;
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/laimanhua.js";
 
     UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
