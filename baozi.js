@@ -5,12 +5,22 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.1.7";
+  version = "1.1.8";
 
   minAppVersion = "1.0.0";
 
+  // 统一浏览器请求头：详情/章节页与图片 CDN 都需要，避免被拦成验证页
+  get _headers() {
+    return {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "Accept-Language": "zh-CN,zh;q=0.9",
+      Referer: "https://www.baozimh.com/",
+    };
+  }
+
   // 更新链接
-  url = "https://venera-sources-hub.app.workbuddy.host/baozi.js?sharecode=RMKCKO4DMZ";
+  https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/baozi.js;
 
   settings = {
     language: {
@@ -382,27 +392,58 @@ class Baozi extends ComicSource {
   comic = {
     // 加载漫画信息
     loadInfo: async (id) => {
-      let res = await Network.get(`${this.baseUrl}/comic/${id}`);
+      let res = await Network.get(`${this.baseUrl}/comic/${id}`, this._headers);
       if (res.status !== 200) {
         throw "Invalid status code: " + res.status;
       }
       let document = new HtmlDocument(res.body);
 
-      let title = document.querySelector("h1.comics-detail__title").text.trim();
-      let cover = document.querySelector("div.l-content > div > div > amp-img")
-        .attributes["src"];
-      let author = document
-        .querySelector("h2.comics-detail__author")
-        .text.trim();
+      // The site sometimes serves an AMP shell / anti-bot page without any
+      // detail nodes. Guard every selector so a missing node throws a clear
+      // error instead of "cannot read property 'text' of null".
+      const pickText = (selectors) => {
+        for (const sel of selectors) {
+          const t = document.querySelector(sel)?.text?.trim?.();
+          if (t) return t;
+        }
+        return "";
+      };
+      const pickAttr = (selectors, name) => {
+        for (const sel of selectors) {
+          const v = document.querySelector(sel)?.attributes?.[name];
+          if (v) return v;
+        }
+        return "";
+      };
+
+      let title = pickText([
+        "h1.comics-detail__title",
+        "h1.comics-detail__title > span",
+        "h1",
+        "title",
+      ]);
+      if (!title) {
+        throw "无法获取漫画详情：站点未返回详情页（可能是验证页或域名被拦），请重试或切换域名";
+      }
+      let cover = pickAttr(
+        [
+          "div.l-content > div > div > amp-img",
+          "amp-img",
+          "div.comics-detail__cover > img",
+          "img",
+        ],
+        "src"
+      );
+      let author = pickText(["h2.comics-detail__author", ".comics-detail__author"]) || "未知";
       let tags = document
         .querySelectorAll("div.tag-list > span")
-        .map((e) => e.text.trim());
+        .map((e) => e?.text?.trim?.() ?? "");
       tags = [...tags.filter((e) => e !== "")];
       let updateTime = document
         .querySelector("div.supporting-text > div > span > em")
-        ?.text.trim()
-        .replace("(", "")
-        .replace(")", "");
+        ?.text?.trim?.()
+        ?.replace("(", "")
+        ?.replace(")", "");
       if (!updateTime) {
         const getLastChapterText = () => {
           // 合并所有章节容器（处理可能存在多个列表的情况）
@@ -424,21 +465,22 @@ class Baozi extends ComicSource {
         };
         updateTime = getLastChapterText();
       }
-      let description = document
-        .querySelector("p.comics-detail__desc")
-        .text.trim();
+      let description = pickText([
+        "p.comics-detail__desc",
+        ".comics-detail__desc",
+      ]);
       let chapters = new Map();
       let i = 0;
       for (let c of document.querySelectorAll(
         "div#chapter-items > div.comics-chapters > a > div > span"
       )) {
-        chapters.set(i.toString(), c.text.trim());
+        chapters.set(i.toString(), c?.text?.trim?.() ?? "");
         i++;
       }
       for (let c of document.querySelectorAll(
         "div#chapters_other_list > div.comics-chapters > a > div > span"
       )) {
-        chapters.set(i.toString(), c.text.trim());
+        chapters.set(i.toString(), c?.text?.trim?.() ?? "");
         i++;
       }
       if (i === 0) {
@@ -447,26 +489,27 @@ class Baozi extends ComicSource {
           document.querySelectorAll("div.comics-chapters > a > div > span")
         ).reverse();
         for (let c of spans) {
-          chapters.set(i.toString(), c.text.trim());
+          chapters.set(i.toString(), c?.text?.trim?.() ?? "");
           i++;
         }
       }
       let recommend = [];
       for (let c of document.querySelectorAll("div.recommend--item")) {
         if (c.querySelectorAll("div.tag-comic").length > 0) {
-          let title = c.querySelector("span").text.trim();
-          let cover = c.querySelector("amp-img").attributes["src"];
-          let url = c.querySelector("a").attributes["href"];
+          const itemTitle = c.querySelector("span")?.text?.trim?.() ?? "";
+          const itemCover = c.querySelector("amp-img")?.attributes?.["src"] ?? "";
+          const url = c.querySelector("a")?.attributes?.["href"] ?? "";
+          if (!itemTitle || !url) continue;
           let id = url.split("/").pop();
           recommend.push({
             id: id,
-            title: title,
-            cover: cover,
+            title: itemTitle,
+            cover: itemCover,
           });
         }
       }
       // updateTime 将 Y年 M月 D日 转化为 Y-M-D
-      let updateDate = updateTime
+      let updateDate = (updateTime || "暂无更新信息")
         .replace(/年/g, "-")
         .replace(/月/g, "-")
         .replace(/日/g, "");
@@ -490,7 +533,7 @@ class Baozi extends ComicSource {
       // App版链接
       let currentPageUrl = `https://appcn.baozimh.com/baozimhapp/comic/chapter/${comicId}/0_${epId}.html`;
 
-      const res = await Network.get(currentPageUrl);
+      const res = await Network.get(currentPageUrl, this._headers);
       if (res.status !== 200) {
         throw `Invalid status code: ${res.status}`;
       }
@@ -511,6 +554,13 @@ class Baozi extends ComicSource {
         }
       });
       return { images: images };
+    },
+    // 图片 CDN 防盗链：请求带来源站 Referer 与浏览器 UA，
+    // 避免站点返回 HTML 验证页被当成图片（Invalid image data）。
+    onImageLoad: (url, comicId, epId) => {
+      return {
+        headers: this._headers,
+      };
     },
   };
 }

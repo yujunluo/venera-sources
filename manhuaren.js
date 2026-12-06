@@ -8,7 +8,7 @@ class ManHuaRen extends ComicSource {
 
     minAppVersion = "1.6.0"
 
-    url = "https://venera-sources-hub.app.workbuddy.host/manhuaren.js?sharecode=RMKCKO4DMZ"
+    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manhuaren.js
 
 
     init() {

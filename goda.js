@@ -116,12 +116,12 @@ class Goda extends ComicSource {
   // 源唯一标识
   key = "goda"
 
-  version = "1.2.1"
+  version = "1.2.2"
 
   minAppVersion = "1.4.0"
 
   // 更新地址
-  url = "https://venera-sources-hub.app.workbuddy.host/goda.js?sharecode=RMKCKO4DMZ"
+  https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/goda.js
 
   settings = {
     domains: {
@@ -418,45 +418,84 @@ class Goda extends ComicSource {
 
       const mangaEl = document.querySelector("#mangachapters");
       const mangaId = mangaEl && mangaEl.attributes ? mangaEl.attributes["data-mid"] : null;
-      if (!mangaId) {
-        throw "无法获取漫画ID";
-      }
 
       const chapters = {};
-      const jsonRes = await Network.get(`${this.apiUrl}/manga/get?mid=${mangaId}&mode=all&t=${Date.now()}`, this.headers);
-      if (jsonRes.status !== 200) {
-        throw `Invalid status code: ${jsonRes.status}`;
-      }
-      try {
-        const jsonData = JSON.parse(jsonRes.body);
-        if (jsonData && jsonData["data"] && jsonData["data"]["chapters"]) {
-          for (let ch of jsonData["data"]["chapters"]) {
-            if (ch["id"] != null && ch["attributes"] && ch["attributes"]["title"] != null) {
-              chapters[`${mangaId}@${ch["id"]}`] = ch["attributes"]["title"];
+      let unavailable = false;
+      if (!mangaId) {
+        // Some comics are marked "章節下架" by the site: the detail page still
+        // renders title/cover but has no #mangachapters node and no mangaid.
+        // Do not throw - show the info and list other available versions.
+        unavailable = true;
+      } else {
+        const jsonRes = await Network.get(`${this.apiUrl}/manga/get?mid=${mangaId}&mode=all&t=${Date.now()}`, this.headers);
+        if (jsonRes.status !== 200) {
+          throw `Invalid status code: ${jsonRes.status}`;
+        }
+        try {
+          const jsonData = JSON.parse(jsonRes.body);
+          if (jsonData && jsonData["data"] && jsonData["data"]["chapters"]) {
+            for (let ch of jsonData["data"]["chapters"]) {
+              if (ch["id"] != null && ch["attributes"] && ch["attributes"]["title"] != null) {
+                chapters[`${mangaId}@${ch["id"]}`] = ch["attributes"]["title"];
+              }
             }
           }
+        } catch (e) {
+          throw "章节数据解析失败";
         }
-      } catch (e) {
-        throw "章节数据解析失败";
       }
 
       const recommend = [];
-      for (let item of document.querySelectorAll("div.cardlist > div.pb-2")) {
+      const matched = [];
+      const seen = new Set();
+      const addRecommend = (item, toMatched) => {
         const recLink = item.querySelector("a");
         const recTitle = item.querySelector("h3");
         const recImg = item.querySelector("img");
-        if (recLink && recTitle && recImg && recLink.attributes["href"] && recImg.attributes["src"]) {
-          recommend.push(new Comic({
-            id: recLink.attributes["href"],
-            title: recTitle.text,
-            cover: recImg.attributes["src"]
-          }));
+        if (!recLink || !recTitle || !recImg) return;
+        const href = recLink.attributes["href"];
+        const src = recImg.attributes["src"];
+        if (!href || !src || href === id || seen.has(href)) return;
+        seen.add(href);
+        const comic = new Comic({
+          id: href,
+          title: recTitle.text,
+          cover: src
+        });
+        // When a version is unavailable, same-title alternatives must come
+        // first - they are the ones the user actually came to read.
+        if (toMatched && title && String(comic.title).includes(title)) {
+          matched.push(comic);
+        } else {
+          recommend.push(comic);
         }
+      };
+      for (let item of document.querySelectorAll("div.cardlist > div.pb-2")) {
+        addRecommend(item, false);
       }
+      if (unavailable) {
+        // Pull same-title alternatives so users can jump straight to a
+        // version that still has chapters instead of hitting an error page.
+        try {
+          const sr = await Network.get(
+            `${this.baseUrl}/s/${encodeURIComponent(title.split(" ")[0])}?page=1`,
+            this.headers
+          );
+          if (sr.status === 200) {
+            const sd = new HtmlDocument(sr.body);
+            for (let item of sd.querySelectorAll("div.pb-2")) {
+              addRecommend(item, true);
+            }
+          }
+        } catch (e) {}
+      }
+      recommend.unshift(...matched);
       return new ComicDetails({
         title: title,
         cover: cover,
-        description: description,
+        description: unavailable
+          ? "⚠️ 该版本章节已下架，请从下方推荐中选择其他可看版本。\n" + description
+          : description,
         tags: tags,
         chapters: chapters,
         recommend: recommend,

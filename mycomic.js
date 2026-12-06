@@ -172,16 +172,23 @@ function buildComicsUrl(page, sort, q, filterType, filterValue) {
     return BASE_URL + "/comics" + (query ? "?" + query : "");
 }
 
+// [WorkBuddy] 统一注入浏览器请求头，规避站点对默认 UA 的拦截
+const __WB_UA__ = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const __WB_get__ = Network.get;
+const __WB_post__ = Network.post;
+Network.get = (url, headers) => __WB_get__.call(Network, url, { "User-Agent": __WB_UA__, "Accept-Language": "zh-CN,zh;q=0.9", ...(headers || {}) });
+Network.post = (url, headers, data) => __WB_post__.call(Network, url, { "User-Agent": __WB_UA__, "Accept-Language": "zh-CN,zh;q=0.9", ...(headers || {}) }, data);
+
 class MyComic extends ComicSource {
     name = "MYCOMIC";
 
     key = "mycomic";
 
-    version = "1.1.0";
+    version = "1.1.1";
 
     minAppVersion = "1.4.6";
 
-    url = "https://venera-sources-hub.app.workbuddy.host/mycomic.js?sharecode=RMKCKO4DMZ";
+    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/mycomic.js;
 
     init() {
         // Check if cf_clearance cookie exists; if not, the user may need to "login"

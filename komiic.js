@@ -11,7 +11,7 @@ class Komiic extends ComicSource {
     minAppVersion = "1.0.0"
 
     // 更新链接
-    url = "https://venera-sources-hub.app.workbuddy.host/komiic.js?sharecode=RMKCKO4DMZ"
+    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/komiic.js
 
     get headers() {
         let token = this.loadData('token')

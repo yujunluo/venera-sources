@@ -1,238 +1,223 @@
 [
-    {
-        "name": "拷贝漫画",
-        "fileName": "copy_manga.js",
-        "key": "copy_manga",
-        "version": "1.4.3",
-        "url": "https://venera-sources-hub.app.workbuddy.host/copy_manga.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "拷贝漫画(多账号)",
-        "fileName": "copy_manga_multi_accounts.js",
-        "key": "copy_manga_multi_accounts",
-        "version": "1.4.1",
-        "url": "https://venera-sources-hub.app.workbuddy.host/copy_manga_multi_accounts.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "Komiic",
-        "fileName": "komiic.js",
-        "key": "Komiic",
-        "version": "1.0.3",
-        "url": "https://venera-sources-hub.app.workbuddy.host/komiic.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "包子漫画",
-        "fileName": "baozi.js",
-        "key": "baozi",
-        "version": "1.1.7",
-        "url": "https://venera-sources-hub.app.workbuddy.host/baozi.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "Picacg",
-        "fileName": "picacg.js",
-        "key": "picacg",
-        "version": "1.0.6",
-        "url": "https://venera-sources-hub.app.workbuddy.host/picacg.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "nhentai",
-        "fileName": "nhentai.js",
-        "key": "nhentai",
-        "version": "1.1.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/nhentai.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "紳士漫畫",
-        "fileName": "wnacg.js",
-        "key": "wnacg",
-        "version": "1.0.6",
-        "description": "紳士漫畫漫畫源, 不能使用時請嘗試更換URL",
-        "url": "https://venera-sources-hub.app.workbuddy.host/wnacg.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "ehentai",
-        "fileName": "ehentai.js",
-        "key": "ehentai",
-        "version": "1.1.8",
-        "url": "https://venera-sources-hub.app.workbuddy.host/ehentai.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "禁漫天堂",
-        "fileName": "jm.js",
-        "key": "jm",
-        "version": "1.4.0",
-        "description": "禁漫天堂漫畫源, 不能使用時請嘗試切換分流",
-        "url": "https://venera-sources-hub.app.workbuddy.host/jm.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "MangaDex",
-        "fileName": "manga_dex.js",
-        "key": "manga_dex",
-        "version": "1.2.0",
-        "description": "Forum login and comments are supported.",
-        "url": "https://venera-sources-hub.app.workbuddy.host/manga_dex.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "爱看漫",
-        "fileName": "ikmmh.js",
-        "key": "ikmmh",
-        "version": "1.0.6",
-        "url": "https://venera-sources-hub.app.workbuddy.host/ikmmh.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "少年ジャンプ＋",
-        "fileName": "shonen_jump_plus.js",
-        "key": "shonen_jump_plus",
-        "version": "1.1.2",
-        "url": "https://venera-sources-hub.app.workbuddy.host/shonen_jump_plus.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "hitomi.la",
-        "fileName": "hitomi.js",
-        "key": "hitomi",
-        "version": "1.1.2",
-        "url": "https://venera-sources-hub.app.workbuddy.host/hitomi.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "comick",
-        "fileName": "comick.js",
-        "key": "comick",
-        "version": "1.2.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/comick.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "优酷漫画",
-        "fileName": "ykmh.js",
-        "key": "ykmh",
-        "version": "1.0.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/ykmh.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "再漫画",
-        "fileName": "zaimanhua.js",
-        "key": "zaimanhua",
-        "version": "1.0.2",
-        "url": "https://venera-sources-hub.app.workbuddy.host/zaimanhua.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "漫画柜",
-        "fileName": "manhuagui.js",
-        "key": "ManHuaGui",
-        "version": "1.2.1",
-        "url": "https://venera-sources-hub.app.workbuddy.host/manhuagui.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "漫蛙吧",
-        "fileName": "manwaba.js",
-        "key": "manwaba",
-        "version": "1.0.2",
-        "url": "https://venera-sources-hub.app.workbuddy.host/manwaba.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "Lanraragi",
-        "fileName": "lanraragi.js",
-        "key": "lanraragi",
-        "version": "1.1.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/lanraragi.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "Komga",
-        "fileName": "komga.js",
-        "key": "komga",
-        "version": "1.0.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/komga.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "カドコミ",
-        "fileName": "comic_walker.js",
-        "key": "comic_walker",
-        "version": "1.0.1",
-        "url": "https://venera-sources-hub.app.workbuddy.host/comic_walker.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "漫画1234",
-        "fileName": "mh1234.js",
-        "key": "mh1234",
-        "version": "1.0.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/mh1234.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "CCC追漫台",
-        "fileName": "ccc.js",
-        "key": "ccc",
-        "version": "1.0.1",
-        "url": "https://venera-sources-hub.app.workbuddy.host/ccc.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "GoDa漫画",
-        "fileName": "goda.js",
-        "key": "goda",
-        "version": "1.2.1",
-        "url": "https://venera-sources-hub.app.workbuddy.host/goda.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "18漫画",
-        "fileName": "mh18.js",
-        "key": "mh18",
-        "version": "1.0.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/mh18.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "漫小肆",
-        "fileName": "mxs.js",
-        "key": "mxs",
-        "version": "1.0.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/mxs.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "漫画人",
-        "fileName": "manhuaren.js",
-        "key": "manhuaren",
-        "version": "1.0.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/manhuaren.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "H-Comic",
-        "fileName": "hcomic.js",
-        "key": "hcomic",
-        "version": "1.0.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/hcomic.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "jcomic.net",
-        "fileName": "jcomic.js",
-        "key": "jcomic",
-        "version": "1.0.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/jcomic.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "热辣漫画",
-        "fileName": "hot_manga.js",
-        "key": "hot_manga",
-        "version": "1.0.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/hot_manga.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "Kavita",
-        "fileName": "kavita.js",
-        "key": "kavita",
-        "version": "1.0.0",
-        "url": "https://venera-sources-hub.app.workbuddy.host/kavita.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "嗨皮漫画",
-        "fileName": "happy.js",
-        "key": "happy",
-        "version": "1.0.0",
-        "description": "中国大陆及日韩IP无法访问，遇到403可以尝试切换其他地区网络",
-        "url": "https://venera-sources-hub.app.workbuddy.host/happy.js?sharecode=RMKCKO4DMZ"
-    },
-    {
-        "name": "MYCOMIC",
-        "fileName": "mycomic.js",
-        "key": "mycomic",
-        "version": "1.1.0",
-        "description": "mycomic.com漫画源, 遇到Cloudflare验证请在源设置中登录",
-        "url": "https://venera-sources-hub.app.workbuddy.host/mycomic.js?sharecode=RMKCKO4DMZ"
-    }
+  {
+    "name": "拷贝漫画",
+    "fileName": "copy_manga.js",
+    "key": "copy_manga",
+    "version": "1.4.4",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/copy_manga.js"
+  },
+  {
+    "name": "拷贝漫画(多账号)",
+    "fileName": "copy_manga_multi_accounts.js",
+    "key": "copy_manga_multi_accounts",
+    "version": "1.4.2",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/copy_manga_multi_accounts.js"
+  },
+  {
+    "name": "Komiic",
+    "fileName": "komiic.js",
+    "key": "Komiic",
+    "version": "1.0.3",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/komiic.js"
+  },
+  {
+    "name": "包子漫画",
+    "fileName": "baozi.js",
+    "key": "baozi",
+    "version": "1.1.8",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/baozi.js"
+  },
+  {
+    "name": "Picacg",
+    "fileName": "picacg.js",
+    "key": "picacg",
+    "version": "1.0.8",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/picacg.js"
+  },
+  {
+    "name": "nhentai",
+    "fileName": "nhentai.js",
+    "key": "nhentai",
+    "version": "1.1.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/nhentai.js"
+  },
+  {
+    "name": "紳士漫畫",
+    "fileName": "wnacg.js",
+    "key": "wnacg",
+    "version": "1.0.6",
+    "description": "紳士漫畫漫畫源, 不能使用時請嘗試更換URL",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/wnacg.js"
+  },
+  {
+    "name": "ehentai",
+    "fileName": "ehentai.js",
+    "key": "ehentai",
+    "version": "1.2.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/ehentai.js"
+  },
+  {
+    "name": "禁漫天堂",
+    "fileName": "jm.js",
+    "key": "jm",
+    "version": "1.4.0",
+    "description": "禁漫天堂漫畫源, 不能使用時請嘗試切換分流",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/jm.js"
+  },
+  {
+    "name": "MangaDex",
+    "fileName": "manga_dex.js",
+    "key": "manga_dex",
+    "version": "1.2.0",
+    "description": "Forum login and comments are supported.",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manga_dex.js"
+  },
+  {
+    "name": "少年ジャンプ＋",
+    "fileName": "shonen_jump_plus.js",
+    "key": "shonen_jump_plus",
+    "version": "1.1.2",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/shonen_jump_plus.js"
+  },
+  {
+    "name": "hitomi.la",
+    "fileName": "hitomi.js",
+    "key": "hitomi",
+    "version": "1.1.2",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/hitomi.js"
+  },
+  {
+    "name": "漫画柜",
+    "fileName": "manhuagui.js",
+    "key": "ManHuaGui",
+    "version": "1.2.1",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manhuagui.js"
+  },
+  {
+    "name": "漫蛙吧",
+    "fileName": "manwaba.js",
+    "key": "manwaba",
+    "version": "1.2.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manwaba.js"
+  },
+  {
+    "name": "Lanraragi",
+    "fileName": "lanraragi.js",
+    "key": "lanraragi",
+    "version": "1.2.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/lanraragi.js"
+  },
+  {
+    "name": "Komga",
+    "fileName": "komga.js",
+    "key": "komga",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/komga.js"
+  },
+  {
+    "name": "カドコミ",
+    "fileName": "comic_walker.js",
+    "key": "comic_walker",
+    "version": "1.0.1",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/comic_walker.js"
+  },
+  {
+    "name": "GoDa漫画",
+    "fileName": "goda.js",
+    "key": "goda",
+    "version": "1.2.2",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/goda.js"
+  },
+  {
+    "name": "18漫画",
+    "fileName": "mh18.js",
+    "key": "mh18",
+    "version": "2.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/mh18.js"
+  },
+  {
+    "name": "漫小肆",
+    "fileName": "mxs.js",
+    "key": "mxs",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/mxs.js"
+  },
+  {
+    "name": "漫画人",
+    "fileName": "manhuaren.js",
+    "key": "manhuaren",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manhuaren.js"
+  },
+  {
+    "name": "H-Comic",
+    "fileName": "hcomic.js",
+    "key": "hcomic",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/hcomic.js"
+  },
+  {
+    "name": "jcomic.net",
+    "fileName": "jcomic.js",
+    "key": "jcomic",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/jcomic.js"
+  },
+  {
+    "name": "热辣漫画",
+    "fileName": "hot_manga.js",
+    "key": "hot_manga",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/hot_manga.js"
+  },
+  {
+    "name": "Kavita",
+    "fileName": "kavita.js",
+    "key": "kavita",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/kavita.js"
+  },
+  {
+    "name": "MYCOMIC",
+    "fileName": "mycomic.js",
+    "key": "mycomic",
+    "version": "1.1.1",
+    "description": "mycomic.com漫画源, 遇到Cloudflare验证请在源设置中登录",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/mycomic.js"
+  },
+  {
+    "name": "动漫屋",
+    "fileName": "dm5.js",
+    "key": "dm5",
+    "version": "7.0.3",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/dm5.js"
+  },
+  {
+    "name": "MangaBZ",
+    "fileName": "mangabz.js",
+    "key": "mangabz",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/mangabz.js"
+  },
+  {
+    "name": "漫本",
+    "fileName": "manben.js",
+    "key": "manben",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manben.js"
+  },
+  {
+    "name": "来漫画",
+    "fileName": "laimanhua.js",
+    "key": "laimanhua",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/laimanhua.js"
+  },
+  {
+    "name": "卡拉漫画",
+    "fileName": "kalamanhua.js",
+    "key": "kalamanhua",
+    "version": "1.0.1",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/kalamanhua.js"
+  }
 ]

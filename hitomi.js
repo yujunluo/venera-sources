@@ -193,8 +193,7 @@ async function get_url_at_range(url, range) {
 async function get_node_at_address(field, address) {
   if (!galleries_index_version)
     throw new Error("galleries_index_version is not set");
-  const url =
-    "https://" +
+  const https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/hitomi.js +
     domain +
     "/" +
     "galleriesindex/galleries." +

@@ -4,11 +4,11 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga_multi_accounts"
 
-    version = "1.4.1"
+    version = "1.4.2"
 
     minAppVersion = "1.6.0"
 
-    url = "https://venera-sources-hub.app.workbuddy.host/copy_manga_multi_accounts.js?sharecode=RMKCKO4DMZ"
+    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/copy_manga_multi_accounts.js
 
     async getReqID() {
         if (this.copyRegion === "0") {
@@ -82,7 +82,7 @@ class CopyManga extends ComicSource {
 
     static defaultApiUrl = 'api.copy2000.online'
 
-    static searchApi = "/api/kb/web/searchb/comics"
+    static searchApi = "/api/kb/web/searchcl/comics"
 
     get deviceinfo() {
         let info = this.loadData("_deviceinfo");
@@ -1386,24 +1386,32 @@ class CopyManga extends ComicSource {
     }
 
     async refreshSearchApi() {
-        let url = "https://www.copy20.com/search"
-        let res = await fetch(url)
-        let searchApi = ""
-        if (res.status === 200) {
-            let text = await res.text()
-            let match = text.match(/const countApi = "([^"]+)"/)
-            if (match && match[1]) {
-                CopyManga.searchApi = match[1]
-            }
+        for (let url of ["https://www.copy5000.com/search", "https://www.copy20.com/search"]) {
+            try {
+                let res = await fetch(url)
+                if (res.status === 200) {
+                    let text = await res.text()
+                    let match = text.match(/const countApi = "([^"]+)"/)
+                    if (match && match[1]) {
+                        CopyManga.searchApi = match[1]
+                        return
+                    }
+                }
+            } catch (e) {}
         }
     }
 
     async refreshAppApi() {
-        const url = "https://api.copy-manga.com/api/v3/system/network2?platform=3"
+        const url = "https://api.copy2000.online/api/v3/system/network2?platform=3"
         const res = await fetch(url, { headers: this.headers });
         if (res.status === 200) {
             let data = await res.json();
-            this.settings.base_url = data.results.api[0][0];
+            let apiHost = data && data.results && data.results.api && data.results.api[0] && data.results.api[0][0];
+            // The endpoint occasionally hands out unrelated hosts; only accept
+            // something that actually serves the copy API.
+            if (apiHost && /copy|mangafunb/i.test(apiHost)) {
+                this.settings.base_url = apiHost;
+            }
         }
     }
 }

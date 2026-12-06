@@ -8,15 +8,15 @@ class ManWaBa extends ComicSource {
   // unique id of the source
   key = "manwaba";
 
-  version = "1.0.3";
+  version = "1.2.0";
 
   minAppVersion = "1.4.0";
 
   // update url
-  url = "https://venera-sources-hub.app.workbuddy.host/manwaba.js?sharecode=RMKCKO4DMZ";
+  https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manwaba.js;
 
-  //修改域名不能用问题
-  api = "https://mwuu.cc/api";
+  // mwuu.cc 现在 301 到 manwauu.cc，直接用新域名，省一次跳转
+  api = "https://manwauu.cc/api";
 
   init() {
     /**
@@ -34,9 +34,9 @@ class ManWaBa extends ComicSource {
     ) => {
       if (params) {
         let params_str = Object.keys(params)
-          .map((key) => `${key}=${params[key]}`)
+          .map((key) => `${key}=${encodeURIComponent(params[key])}`)
           .join("&");
-        url += `?${params_str}`;
+        url += `${url.includes("?") ? "&" : "?"}${params_str}`;
       }
       let res = await Network.sendRequest(method, url, headers, payload);
       if (res.status !== 200) {
@@ -221,7 +221,7 @@ class ManWaBa extends ComicSource {
         "19r": "/cate/19plus",
         "台版": "/cate/taiwanver",
       };
-      let url = this.api + pathMap[param] || "/cate";
+      let url = this.api + (pathMap[param] || "/cate");
       let payload = JSON.stringify({
         page: {
           page: page,
@@ -406,6 +406,37 @@ class ManWaBa extends ComicSource {
       let images = imageRes.map((item) => item.url);
       return {
         images,
+      };
+    },
+
+    /**
+     * 漫蛙的图片是 AES-256-CBC 加密的 WebP：
+     * 前 16 字节是 IV，后面是密文，密钥固定取前端 AES_KEY 的前 32 个字符。
+     * 解密逻辑对齐站点 base.js 的 getSecureImageUrl。
+     */
+    onImageLoad: (url, comicId, epId) => {
+      const AES_KEY = "0B6666A0-BB59-1381-B746-a0E4C9AC";
+      return {
+        url: url,
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+          "Referer": "https://manwauu.cc/",
+        },
+        onResponse: function (buffer) {
+          const bytes = new Uint8Array(buffer);
+          if (bytes.length < 32) return buffer;
+          const isImage =
+            (bytes[0] === 0xff && bytes[1] === 0xd8) ||
+            (bytes[0] === 0x89 && bytes[1] === 0x50) ||
+            (bytes[0] === 0x47 && bytes[1] === 0x49) ||
+            (bytes[0] === 0x52 && bytes[1] === 0x49);
+          if (isImage) return buffer;
+          const key = Convert.encodeUtf8(AES_KEY).slice(0, 32);
+          const iv = buffer.slice(0, 16);
+          const cipher = buffer.slice(16);
+          return Convert.decryptAesCbc(cipher, key, iv);
+        },
       };
     },
   };

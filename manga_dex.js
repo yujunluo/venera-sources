@@ -13,7 +13,7 @@ class MangaDex extends ComicSource {
     minAppVersion = "1.6.0"
 
     // update url
-    url = "https://venera-sources-hub.app.workbuddy.host/manga_dex.js?sharecode=RMKCKO4DMZ"
+    https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manga_dex.js
 
     comicsPerPage = 20
 
