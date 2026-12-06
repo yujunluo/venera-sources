@@ -226,5 +226,12 @@
     "key": "mhds6",
     "version": "1.0.0",
     "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/mhds6.js"
+  },
+  {
+    "name": "大鸟禁漫",
+    "fileName": "daniao5.js",
+    "key": "daniao5",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/daniao5.js"
   }
 ]

@@ -1,0 +1,307 @@
+/**
+ * 大鸟禁漫 (daniao5.com) Venera 漫画源
+ * 版本: 1.0.0
+ * 2026-12 实测四环全通（直连秒开、含 3D漫画/韩漫/日漫/真人/短篇）
+ */
+class Daniao5 extends ComicSource {
+    name = "大鸟禁漫"
+
+    key = "daniao5"
+
+    version = "1.0.0"
+
+    minAppVersion = "1.6.3"
+
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/daniao5.js"
+
+    UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+
+    settings = {
+        domains: {
+            title: "域名（不要带 https:// 和斜杠）",
+            type: "input",
+            default: "daniao5.com",
+        },
+    }
+
+    get baseUrl() {
+        let domain = this.loadSetting("domains") || "daniao5.com";
+        domain = String(domain).trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+        return "https://" + domain;
+    }
+
+    headers(referer) {
+        return {
+            "User-Agent": this.UA,
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+            "Referer": referer || this.baseUrl + "/",
+        };
+    }
+
+    async get(path, referer) {
+        const full = /^https?:\/\//i.test(path) ? path : this.baseUrl + path;
+        const response = await Network.get(full, this.headers(referer));
+        if (response.status === 403) throw new Error("站点拦截请求（HTTP 403），请稍后重试");
+        if (response.status !== 200) throw new Error("原站请求失败：HTTP " + response.status);
+        if (typeof response.body !== "string" || !response.body.trim()) throw new Error("原站返回空响应，请重试");
+        return response.body;
+    }
+
+    text(node) {
+        return node ? String(node.text || "").replace(/\s+/g, " ").trim() : "";
+    }
+
+    absolute(value) {
+        const url = String(value === null || value === undefined ? "" : value).trim();
+        if (!url) return "";
+        if (/^https?:\/\//i.test(url)) return url;
+        if (url.indexOf("//") === 0) return "https:" + url;
+        if (url.indexOf("/") === 0) return this.baseUrl + url;
+        return "";
+    }
+
+    comicId(value) {
+        const s = String(value === null || value === undefined ? "" : value).trim();
+        const m = s.match(/\/manga-detail\/(\d+)/);
+        if (m) return m[1];
+        if (/^\d+$/.test(s)) return s;
+        throw new Error("无效漫画ID");
+    }
+
+    parseCards(doc) {
+        const list = [];
+        const seen = new Set();
+        const items = doc.querySelectorAll(".vodlist_item");
+        for (const item of items) {
+            const thumb = item.querySelector("a.vodlist_thumb");
+            const titleLink = item.querySelector(".vodlist_titbox a") || thumb;
+            const href = (thumb?.attributes?.href || titleLink?.attributes?.href || "").trim();
+            const m = href.match(/\/manga-detail\/(\d+)/);
+            if (!m) continue;
+            const id = m[1];
+            if (seen.has(id)) continue;
+            seen.add(id);
+
+            const title = (titleLink?.attributes?.title || this.text(titleLink) || thumb?.attributes?.title || "").trim();
+            if (!title) continue;
+            const cover = this.absolute(
+                thumb?.attributes?.["data-original"] ||
+                thumb?.attributes?.["data-src"] ||
+                thumb?.attributes?.src ||
+                ""
+            );
+            const centers = item.querySelectorAll(".vodlist_titbox center");
+            const sub = centers.length >= 2 ? this.text(centers[1]) : this.text(item.querySelector(".pic_text"));
+
+            list.push(new Comic({
+                id,
+                title,
+                subTitle: sub,
+                cover,
+                tags: [],
+                description: sub,
+            }));
+        }
+        return list;
+    }
+
+    async loadCataPage(cat, sort, status, page) {
+        const c = cat === "all" ? "all" : encodeURIComponent(cat);
+        const path = `/manga-cata/${c}/ob/${sort}/st/${status}/page/${page}`;
+        const html = await this.get(path);
+        const doc = new HtmlDocument(html);
+        try {
+            const comics = this.parseCards(doc);
+            return { comics, maxPage: comics.length >= 12 ? page + 1 : page };
+        } finally {
+            doc.dispose();
+        }
+    }
+
+    explore = [
+        {
+            title: "最新更新",
+            type: "multiPageComicList",
+            load: async (page) => this.loadCataPage("all", "time", "all", page),
+        },
+        {
+            title: "3D漫画",
+            type: "multiPageComicList",
+            load: async (page) => this.loadCataPage("3D漫画", "time", "all", page),
+        },
+        {
+            title: "韩漫",
+            type: "multiPageComicList",
+            load: async (page) => this.loadCataPage("韩漫", "time", "all", page),
+        },
+        {
+            title: "日漫",
+            type: "multiPageComicList",
+            load: async (page) => this.loadCataPage("日漫", "time", "all", page),
+        },
+    ]
+
+    category = {
+        title: "大鸟禁漫",
+        parts: [
+            {
+                name: "分类",
+                type: "fixed",
+                categories: ["全部", "3D漫画", "韩漫", "日漫", "真人", "短篇"],
+                itemType: "category",
+                categoryParams: ["all", "3D漫画", "韩漫", "日漫", "真人", "短篇"],
+            },
+        ],
+        enableRankingPage: false,
+    }
+
+    categoryComics = {
+        load: async (category, param, options, page) => {
+            const cat = param || (category === "全部" ? "all" : category);
+            const sort = (options && options[0]) || "time";
+            const status = (options && options[1]) || "all";
+            return this.loadCataPage(cat, sort, status, page);
+        },
+        optionList: [
+            {
+                options: [
+                    "time-最新更新",
+                    "hits-热门排行",
+                ],
+            },
+            {
+                options: [
+                    "all-全部状态",
+                    "serialized-连载中",
+                    "completed-已完结",
+                ],
+            },
+        ],
+    }
+
+    search = {
+        load: async (keyword, options, page) => {
+            const kw = String(keyword || "").trim();
+            if (!kw) return { comics: [], maxPage: 1 };
+            const path = `/manga-search/${encodeURIComponent(kw)}/page/${page}`;
+            const html = await this.get(path);
+            const doc = new HtmlDocument(html);
+            try {
+                const comics = this.parseCards(doc);
+                return { comics, maxPage: comics.length >= 10 ? page + 1 : page };
+            } finally {
+                doc.dispose();
+            }
+        },
+        optionList: [],
+    }
+
+    comic = {
+        loadInfo: async (id) => {
+            const cid = this.comicId(id);
+            const detailUrl = `/manga-detail/${cid}`;
+            const html = await this.get(detailUrl);
+            const doc = new HtmlDocument(html);
+            try {
+                const title = this.text(doc.querySelector("h1.title")) ||
+                    this.text(doc.querySelector("h1")) ||
+                    this.text(doc.querySelector("title")).split("-")[0].trim();
+                const thumb = doc.querySelector(".content_thumb a") || doc.querySelector(".content_thumb img");
+                const cover = this.absolute(
+                    thumb?.attributes?.["data-original"] ||
+                    thumb?.attributes?.["data-src"] ||
+                    thumb?.attributes?.src ||
+                    ""
+                );
+
+                const descNode = doc.querySelector("li.desc");
+                const description = this.text(descNode).replace(/^简介[：:]\s*/, "").trim();
+
+                const tags = {};
+                const dataItems = doc.querySelectorAll(".content_detail li.data");
+                for (const li of dataItems) {
+                    const line = this.text(li);
+                    if (line.startsWith("作者")) {
+                        const items = li.querySelectorAll("a").map(a => this.text(a)).filter(Boolean);
+                        if (items.length) tags["作者"] = items;
+                    } else if (line.startsWith("标签")) {
+                        const items = li.querySelectorAll("a").map(a => this.text(a)).filter(Boolean);
+                        if (items.length) tags["标签"] = items;
+                    } else {
+                        const catLinks = li.querySelectorAll("a[href*='/manga-cata/']").map(a => this.text(a)).filter(Boolean);
+                        if (catLinks.length) tags["分类"] = catLinks;
+                    }
+                }
+
+                const chapters = new Map();
+                const chLinks = doc.querySelectorAll(".content_playlist a");
+                for (const a of chLinks) {
+                    const href = (a.attributes?.href || "").trim();
+                    const m = href.match(/\/manga-read\/\d+\/([^"'/?#]+)/);
+                    if (!m) continue;
+                    const epId = m[1];
+                    const name = this.text(a);
+                    if (!name) continue;
+                    if (!chapters.has(epId)) {
+                        chapters.set(epId, name);
+                    }
+                }
+
+                return new ComicDetails({
+                    title,
+                    cover,
+                    description,
+                    tags,
+                    chapters,
+                    url: this.baseUrl + detailUrl,
+                });
+            } finally {
+                doc.dispose();
+            }
+        },
+
+        loadEp: async (comicId, epId) => {
+            const cid = this.comicId(comicId);
+            const chapterUrl = `/manga-read/${cid}/${epId}`;
+            const html = await this.get(chapterUrl, `${this.baseUrl}/manga-detail/${cid}`);
+            const doc = new HtmlDocument(html);
+            try {
+                const images = [];
+                const seen = new Set();
+                const imgs = doc.querySelectorAll("img[data-src], img[data-original]");
+                for (const img of imgs) {
+                    const src = this.absolute(img.attributes?.["data-src"] || img.attributes?.["data-original"] || "");
+                    if (src && !seen.has(src)) {
+                        seen.add(src);
+                        images.push(src);
+                    }
+                }
+                if (images.length === 0) {
+                    throw new Error("未解析到章节图片");
+                }
+                return { images };
+            } finally {
+                doc.dispose();
+            }
+        },
+
+        onImageLoad: (url, comicId, epId) => {
+            return {
+                headers: {
+                    "User-Agent": this.UA,
+                    "Referer": this.baseUrl + "/",
+                },
+            };
+        },
+
+        onThumbnailLoad: (url) => {
+            return {
+                headers: {
+                    "User-Agent": this.UA,
+                    "Referer": this.baseUrl + "/",
+                },
+            };
+        },
+    }
+}
