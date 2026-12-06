@@ -1,0 +1,279 @@
+/**
+ * 漫画大湿 (mhds6.com) Venera 漫画源
+ * 版本: 1.0.0
+ * 2026-12 实测四环全通（直连秒开、高清无删减韩漫直出）
+ */
+class Mhds6 extends ComicSource {
+    name = "漫画大湿"
+
+    key = "mhds6"
+
+    version = "1.0.0"
+
+    minAppVersion = "1.6.3"
+
+    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/mhds6.js"
+
+    UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+
+    settings = {
+        domains: {
+            title: "域名（不要带 https:// 和斜杠）",
+            type: "input",
+            default: "mhds6.com",
+        },
+    }
+
+    get baseUrl() {
+        let domain = this.loadSetting("domains") || "mhds6.com";
+        domain = String(domain).trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+        return "https://" + domain;
+    }
+
+    headers(referer) {
+        return {
+            "User-Agent": this.UA,
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+            "Referer": referer || this.baseUrl + "/",
+        };
+    }
+
+    async get(path, referer) {
+        const full = /^https?:\/\//i.test(path) ? path : this.baseUrl + path;
+        const response = await Network.get(full, this.headers(referer));
+        if (response.status === 403) throw new Error("站点拦截请求（HTTP 403），请稍后重试");
+        if (response.status !== 200) throw new Error("原站请求失败：HTTP " + response.status);
+        if (typeof response.body !== "string" || !response.body.trim()) throw new Error("原站返回空响应，请重试");
+        return response.body;
+    }
+
+    text(node) {
+        return node ? String(node.text || "").replace(/\s+/g, " ").trim() : "";
+    }
+
+    absolute(value) {
+        const url = String(value === null || value === undefined ? "" : value).trim();
+        if (!url) return "";
+        if (/^https?:\/\//i.test(url)) return url;
+        if (url.indexOf("//") === 0) return "https:" + url;
+        if (url.indexOf("/") === 0) return this.baseUrl + url;
+        return "";
+    }
+
+    comicId(value) {
+        const s = String(value === null || value === undefined ? "" : value).trim();
+        const m = s.match(/\/manhua\/(\d+)/);
+        if (m) return m[1];
+        if (/^\d+$/.test(s)) return s;
+        throw new Error("无效漫画ID");
+    }
+
+    parseCards(doc) {
+        const list = [];
+        const seen = new Set();
+        const items = doc.querySelectorAll(".item");
+        for (const item of items) {
+            const link = item.querySelector("a.link") || item.querySelector("a.title");
+            const href = (link?.attributes?.href || "").trim();
+            const m = href.match(/\/manhua\/(\d+)$/);
+            if (!m) continue;
+            const id = m[1];
+            if (seen.has(id)) continue;
+            seen.add(id);
+
+            const titleEl = item.querySelector("a.title") || link;
+            const title = (titleEl?.attributes?.title || this.text(titleEl) || "").trim();
+            if (!title) continue;
+            const img = item.querySelector("img");
+            const cover = this.absolute(img?.attributes?.["data-src"] || img?.attributes?.src || "");
+            const tag1 = this.text(item.querySelector(".tag1"));
+            const desc = this.text(item.querySelector(".desc"));
+            const tags = [];
+            if (tag1) tags.push(tag1);
+
+            list.push(new Comic({
+                id,
+                title,
+                subTitle: desc || tag1,
+                cover,
+                tags,
+                description: desc,
+            }));
+        }
+        return list;
+    }
+
+    explore = [
+        {
+            title: "漫画大湿",
+            type: "singlePageWithMultiPart",
+            load: async () => {
+                const html = await this.get("/");
+                const doc = new HtmlDocument(html);
+                try {
+                    const comics = this.parseCards(doc);
+                    return { "最新更新": comics };
+                } finally {
+                    doc.dispose();
+                }
+            },
+        },
+    ]
+
+    category = {
+        title: "漫画大湿",
+        parts: [
+            {
+                name: "热门题材",
+                type: "fixed",
+                categories: ["正妹", "恋爱", "浪漫", "女大生", "校園", "人妻", "調教", "出軌"],
+                itemType: "category",
+                categoryParams: ["正妹", "恋爱", "浪漫", "女大生", "校園", "人妻", "調教", "出軌"],
+            },
+        ],
+        enableRankingPage: false,
+    }
+
+    categoryComics = {
+        load: async (category, param, options, page) => {
+            const c = encodeURIComponent(param || category);
+            const path = page > 1 ? `/cata/${c}/page/${page}` : `/cata/${c}`;
+            const html = await this.get(path);
+            const doc = new HtmlDocument(html);
+            try {
+                const comics = this.parseCards(doc);
+                return { comics, maxPage: comics.length >= 12 ? page + 1 : page };
+            } finally {
+                doc.dispose();
+            }
+        },
+        optionList: [],
+    }
+
+    search = {
+        load: async (keyword, options, page) => {
+            const kw = String(keyword || "").trim();
+            if (!kw) return { comics: [], maxPage: 1 };
+            const path = `/search/${encodeURIComponent(kw)}/page/${page}`;
+            const html = await this.get(path);
+            const doc = new HtmlDocument(html);
+            try {
+                const comics = this.parseCards(doc);
+                return { comics, maxPage: comics.length >= 12 ? page + 1 : page };
+            } finally {
+                doc.dispose();
+            }
+        },
+        optionList: [],
+    }
+
+    comic = {
+        loadInfo: async (id) => {
+            const cid = this.comicId(id);
+            const detailUrl = `/manhua/${cid}`;
+            const html = await this.get(detailUrl);
+            const doc = new HtmlDocument(html);
+            try {
+                const title = this.text(doc.querySelector("h1")) ||
+                    this.text(doc.querySelector("title")).split("-")[0].trim();
+                const coverImg = doc.querySelector(".detail img") || doc.querySelector(".cover img") || doc.querySelector("img.img");
+                const cover = this.absolute(coverImg?.attributes?.["data-src"] || coverImg?.attributes?.src || "");
+
+                let description = "";
+                let updateTime = "";
+                const tags = {};
+                const infos = doc.querySelectorAll(".info");
+                for (const info of infos) {
+                    const line = this.text(info);
+                    if (line.startsWith("作者") || line.startsWith("編繪")) {
+                        const items = info.querySelectorAll("a").map(a => this.text(a)).filter(Boolean);
+                        if (items.length) tags["作者"] = items;
+                    } else if (line.startsWith("題材") || line.startsWith("题材")) {
+                        const items = info.querySelectorAll("a").map(a => this.text(a)).filter(Boolean);
+                        if (items.length) tags["题材"] = items;
+                    } else if (line.startsWith("進度") || line.startsWith("进度")) {
+                        updateTime = line.replace(/^[^：:]+[：:]/, "").trim();
+                    } else if (line.startsWith("劇情") || line.startsWith("剧情")) {
+                        description = line.replace(/^[^：:]+[：:]/, "").trim();
+                    }
+                }
+
+                // 章节默认倒序，反转为升序方便连续阅读
+                const rawList = [];
+                const chLinks = doc.querySelectorAll("#dom-source .list a");
+                for (const a of chLinks) {
+                    const href = (a.attributes?.href || "").trim();
+                    const m = href.match(/\/manhua\/\d+\/([^"'/?#]+)/);
+                    if (!m) continue;
+                    const epId = m[1];
+                    const name = this.text(a);
+                    if (!name) continue;
+                    rawList.push([epId, name]);
+                }
+                rawList.reverse();
+                const chapters = new Map();
+                for (const [epId, name] of rawList) {
+                    if (!chapters.has(epId)) {
+                        chapters.set(epId, name);
+                    }
+                }
+
+                return new ComicDetails({
+                    title,
+                    cover,
+                    description,
+                    tags,
+                    chapters,
+                    updateTime,
+                    url: this.baseUrl + detailUrl,
+                });
+            } finally {
+                doc.dispose();
+            }
+        },
+
+        loadEp: async (comicId, epId) => {
+            const cid = this.comicId(comicId);
+            const chapterUrl = `/manhua/${cid}/${epId}`;
+            const html = await this.get(chapterUrl, `${this.baseUrl}/manhua/${cid}`);
+            const doc = new HtmlDocument(html);
+            try {
+                const images = [];
+                const seen = new Set();
+                const imgs = doc.querySelectorAll("img[data-src]");
+                for (const img of imgs) {
+                    const src = this.absolute(img.attributes?.["data-src"] || "");
+                    if (src && !seen.has(src)) {
+                        seen.add(src);
+                        images.push(src);
+                    }
+                }
+                if (images.length === 0) {
+                    throw new Error("未解析到章节图片");
+                }
+                return { images };
+            } finally {
+                doc.dispose();
+            }
+        },
+
+        onImageLoad: (url, comicId, epId) => {
+            return {
+                headers: {
+                    "User-Agent": this.UA,
+                    "Referer": this.baseUrl + "/",
+                },
+            };
+        },
+
+        onThumbnailLoad: (url) => {
+            return {
+                headers: {
+                    "User-Agent": this.UA,
+                    "Referer": this.baseUrl + "/",
+                },
+            };
+        },
+    }
+}

@@ -219,5 +219,12 @@
     "key": "kalamanhua",
     "version": "1.0.1",
     "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/kalamanhua.js"
+  },
+  {
+    "name": "漫画大湿",
+    "fileName": "mhds6.js",
+    "key": "mhds6",
+    "version": "1.0.0",
+    "url": "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/mhds6.js"
   }
 ]
