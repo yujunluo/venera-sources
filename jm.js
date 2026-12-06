@@ -7,7 +7,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.0"
+    version = "1.4.1"
 
     minAppVersion = "1.5.0"
 
@@ -378,9 +378,29 @@ class JM extends ComicSource {
     // explore page list
     explore = [
         {
+            title: "最新A漫",
+            type: "multiPageComicList",
+            load: async (page) => this.categoryComics.load("最新A漫", "0", ["mr"], page),
+        },
+        {
+            title: "热门排行",
+            type: "multiPageComicList",
+            load: async (page) => this.categoryComics.load("最新A漫", "0", ["mv"], page),
+        },
+        {
+            title: "韩漫",
+            type: "multiPageComicList",
+            load: async (page) => this.categoryComics.load("韓漫", "hanman", ["mr"], page),
+        },
+        {
+            title: "3D漫画",
+            type: "multiPageComicList",
+            load: async (page) => this.categoryComics.load("3D", "3D", ["mr"], page),
+        },
+        {
             // title of the page.
             // title is used to identify the page, it should be unique
-            title: "禁漫天堂",
+            title: "精选推荐",
 
             /// multiPartPage or multiPageComicList or mixed
             type: "multiPartPage",

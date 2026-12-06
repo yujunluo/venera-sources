@@ -4,7 +4,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga"
 
-    version = "1.4.4"
+    version = "1.4.5"
 
     minAppVersion = "1.6.0"
 
@@ -236,7 +236,22 @@ class CopyManga extends ComicSource {
     /// explore pages
     explore = [
         {
-            title: "拷贝漫画",
+            title: "最新更新",
+            type: "multiPageComicList",
+            load: async (page) => this.categoryComics.load("全部", "", ["", "*datetime_updated"], page)
+        },
+        {
+            title: "热门排行",
+            type: "multiPageComicList",
+            load: async (page) => this.categoryComics.load("全部", "", ["", "*popular"], page)
+        },
+        {
+            title: "本周排行",
+            type: "multiPageComicList",
+            load: async (page) => this.categoryComics.load("排行", "ranking", ["male", "week"], page)
+        },
+        {
+            title: "推荐",
             type: "singlePageWithMultiPart",
             load: async () => {
                 let dataStr = await this.networkGet(

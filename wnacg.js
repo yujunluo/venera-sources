@@ -7,7 +7,7 @@ class Wnacg extends ComicSource {
     // unique id of the source
     key = "wnacg"
 
-    version = "1.0.6"
+    version = "1.0.7"
 
     minAppVersion = "1.0.0"
 
@@ -185,9 +185,24 @@ class Wnacg extends ComicSource {
     // explore page list
     explore = [
         {
+            title: "最新更新",
+            type: "multiPageComicList",
+            load: async (page) => this.categoryComics.load("最新", "/albums.html", [], page),
+        },
+        {
+            title: "汉化同人",
+            type: "multiPageComicList",
+            load: async (page) => this.categoryComics.load("漢化", "/albums-index-cate-1.html", [], page),
+        },
+        {
+            title: "3D漫画",
+            type: "multiPageComicList",
+            load: async (page) => this.categoryComics.load("3D漫畫", "/albums-index-cate-22.html", [], page),
+        },
+        {
             // title of the page.
             // title is used to identify the page, it should be unique
-            title: "紳士漫畫",
+            title: "首页精选",
 
             /// multiPartPage or multiPageComicList or mixed
             type: "multiPartPage",

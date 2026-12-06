@@ -3,7 +3,7 @@
     "name": "拷贝漫画",
     "fileName": "copy_manga.js",
     "key": "copy_manga",
-    "version": "1.4.4",
+    "version": "1.4.5",
     "url": "https://yujunluo.github.io/venera-sources/copy_manga.js"
   },
   {
@@ -24,7 +24,7 @@
     "name": "包子漫画",
     "fileName": "baozi.js",
     "key": "baozi",
-    "version": "1.1.8",
+    "version": "1.1.9",
     "url": "https://yujunluo.github.io/venera-sources/baozi.js"
   },
   {
@@ -45,7 +45,7 @@
     "name": "紳士漫畫",
     "fileName": "wnacg.js",
     "key": "wnacg",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "description": "紳士漫畫漫畫源, 不能使用時請嘗試更換URL",
     "url": "https://yujunluo.github.io/venera-sources/wnacg.js"
   },
@@ -60,7 +60,7 @@
     "name": "禁漫天堂",
     "fileName": "jm.js",
     "key": "jm",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "description": "禁漫天堂漫畫源, 不能使用時請嘗試切換分流",
     "url": "https://yujunluo.github.io/venera-sources/jm.js"
   },
@@ -125,7 +125,7 @@
     "name": "GoDa漫画",
     "fileName": "goda.js",
     "key": "goda",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "url": "https://yujunluo.github.io/venera-sources/goda.js"
   },
   {

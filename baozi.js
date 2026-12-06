@@ -5,7 +5,7 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.1.8";
+  version = "1.1.9";
 
   minAppVersion = "1.0.0";
 
@@ -160,9 +160,29 @@ class Baozi extends ComicSource {
   /// 一个漫画源可以有多个探索页面
   explore = [
     {
+      title: "全部最新",
+      type: "multiPageComicList",
+      load: async (page) => this.categoryComics.load("全部", "all", ["all", "all"], page),
+    },
+    {
+      title: "韩漫",
+      type: "multiPageComicList",
+      load: async (page) => this.categoryComics.load("全部", "all", ["kr", "all"], page),
+    },
+    {
+      title: "日漫",
+      type: "multiPageComicList",
+      load: async (page) => this.categoryComics.load("全部", "all", ["jp", "all"], page),
+    },
+    {
+      title: "国漫",
+      type: "multiPageComicList",
+      load: async (page) => this.categoryComics.load("全部", "all", ["cn", "all"], page),
+    },
+    {
       /// 标题
       /// 标题同时用作标识符, 不能重复
-      title: "包子漫画",
+      title: "精选推荐",
 
       /// singlePageWithMultiPart 或者 multiPageComicList
       type: "singlePageWithMultiPart",

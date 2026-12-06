@@ -116,7 +116,7 @@ class Goda extends ComicSource {
   // 源唯一标识
   key = "goda"
 
-  version = "1.2.2"
+  version = "1.2.3"
 
   minAppVersion = "1.4.0"
 
@@ -180,9 +180,29 @@ class Goda extends ComicSource {
   // 发现页列表
   explore = [
     {
+      title: "全部最新",
+      type: "multiPageComicList",
+      load: async (page) => this.categoryComics.load("全部", "/manga", [], page),
+    },
+    {
+      title: "热门漫画",
+      type: "multiPageComicList",
+      load: async (page) => this.categoryComics.load("热门漫画", "/manga-genre/hots", [], page),
+    },
+    {
+      title: "韩漫",
+      type: "multiPageComicList",
+      load: async (page) => this.categoryComics.load("韩漫", "/manga-genre/kr", [], page),
+    },
+    {
+      title: "日漫",
+      type: "multiPageComicList",
+      load: async (page) => this.categoryComics.load("日漫", "/manga-genre/jp", [], page),
+    },
+    {
       // 页面标题
       // title 用于标识页面，必须唯一
-      title: this.name,
+      title: "首页推荐",
 
       /// multiPartPage 或 multiPageComicList 或 mixed
       type: "multiPartPage",
