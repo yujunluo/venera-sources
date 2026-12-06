@@ -8,7 +8,7 @@ class KalaManhua extends ComicSource {
 
     key = "kalamanhua"
 
-    version = "1.0.3"
+    version = "1.0.4"
 
     minAppVersion = "1.6.3"
 
@@ -50,13 +50,27 @@ class KalaManhua extends ComicSource {
         };
     }
 
+    unwrapSandbox(html) {
+        if (typeof html !== "string") return "";
+        const m = html.match(/var\s+rawHtml\s*=\s*("(?:\\.|[^"\\])*")\s*;/);
+        if (m) {
+            try {
+                const decoded = JSON.parse(m[1]);
+                if (typeof decoded === "string" && decoded.trim()) {
+                    return decoded;
+                }
+            } catch (_) {}
+        }
+        return html;
+    }
+
     async get(path, referer) {
         const full = /^https?:\/\//i.test(path) ? path : this.baseUrl + path;
         const response = await Network.get(full, this.headers(referer));
         if (response.status === 403) throw new Error("站点拦截请求（HTTP 403），请稍后重试");
         if (response.status !== 200) throw new Error("原站请求失败：HTTP " + response.status);
         if (typeof response.body !== "string" || !response.body.trim()) throw new Error("原站返回空响应，请重试");
-        return response.body;
+        return this.unwrapSandbox(response.body);
     }
 
     text(node) {
