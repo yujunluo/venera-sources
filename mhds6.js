@@ -8,7 +8,7 @@ class Mhds6 extends ComicSource {
 
     key = "mhds6"
 
-    version = "1.0.0"
+    version = "1.0.1"
 
     minAppVersion = "1.6.3"
 
@@ -104,20 +104,34 @@ class Mhds6 extends ComicSource {
         return list;
     }
 
+    async loadCataPage(cat, sort, status, page) {
+        const c = cat === "all" ? "all" : encodeURIComponent(cat);
+        const path = `/cata/${c}/ob/${sort}/st/${status}/page/${page}`;
+        const html = await this.get(path);
+        const doc = new HtmlDocument(html);
+        try {
+            const comics = this.parseCards(doc);
+            return { comics, maxPage: comics.length >= 12 ? page + 1 : page };
+        } finally {
+            doc.dispose();
+        }
+    }
+
     explore = [
         {
-            title: "漫画大湿",
-            type: "singlePageWithMultiPart",
-            load: async () => {
-                const html = await this.get("/");
-                const doc = new HtmlDocument(html);
-                try {
-                    const comics = this.parseCards(doc);
-                    return { "最新更新": comics };
-                } finally {
-                    doc.dispose();
-                }
-            },
+            title: "最新更新",
+            type: "multiPageComicList",
+            load: async (page) => this.loadCataPage("all", "time", "all", page),
+        },
+        {
+            title: "热门排行",
+            type: "multiPageComicList",
+            load: async (page) => this.loadCataPage("all", "hits", "all", page),
+        },
+        {
+            title: "已完结",
+            type: "multiPageComicList",
+            load: async (page) => this.loadCataPage("all", "time", "completed", page),
         },
     ]
 
@@ -127,9 +141,9 @@ class Mhds6 extends ComicSource {
             {
                 name: "热门题材",
                 type: "fixed",
-                categories: ["正妹", "恋爱", "浪漫", "女大生", "校園", "人妻", "調教", "出軌"],
+                categories: ["全部", "正妹", "恋爱", "浪漫", "女大生", "校園", "人妻", "調教", "出軌"],
                 itemType: "category",
-                categoryParams: ["正妹", "恋爱", "浪漫", "女大生", "校園", "人妻", "調教", "出軌"],
+                categoryParams: ["all", "正妹", "恋爱", "浪漫", "女大生", "校園", "人妻", "調教", "出軌"],
             },
         ],
         enableRankingPage: false,
@@ -137,18 +151,26 @@ class Mhds6 extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
-            const c = encodeURIComponent(param || category);
-            const path = page > 1 ? `/cata/${c}/page/${page}` : `/cata/${c}`;
-            const html = await this.get(path);
-            const doc = new HtmlDocument(html);
-            try {
-                const comics = this.parseCards(doc);
-                return { comics, maxPage: comics.length >= 12 ? page + 1 : page };
-            } finally {
-                doc.dispose();
-            }
+            const cat = param || (category === "全部" ? "all" : category);
+            const sort = (options && options[0]) || "time";
+            const status = (options && options[1]) || "all";
+            return this.loadCataPage(cat, sort, status, page);
         },
-        optionList: [],
+        optionList: [
+            {
+                options: [
+                    "time-最新更新",
+                    "hits-热门排行",
+                ],
+            },
+            {
+                options: [
+                    "all-全部状态",
+                    "serialized-连载中",
+                    "completed-已完结",
+                ],
+            },
+        ],
     }
 
     search = {

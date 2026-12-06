@@ -8,7 +8,7 @@ class KalaManhua extends ComicSource {
 
     key = "kalamanhua"
 
-    version = "1.0.2"
+    version = "1.0.3"
 
     minAppVersion = "1.6.3"
 
@@ -117,32 +117,40 @@ class KalaManhua extends ComicSource {
         return list;
     }
 
+    async loadListPage(code, page) {
+        const path = page > 1
+            ? `/list/${code}/page/${page}.html`
+            : `/list/${code}.html`;
+        const html = await this.get(path);
+        const doc = new HtmlDocument(html);
+        try {
+            const comics = this.parseCards(doc);
+            return { comics, maxPage: comics.length >= 12 ? page + 1 : page };
+        } finally {
+            doc.dispose();
+        }
+    }
+
     explore = [
         {
-            title: "卡拉漫画",
-            type: "singlePageWithMultiPart",
-            load: async () => {
-                const html = await this.get("/");
-                const doc = new HtmlDocument(html);
-                try {
-                    const parts = {};
-                    const panels = doc.querySelectorAll(".stui-pannel");
-                    for (const panel of panels) {
-                        const heading = this.text(panel.querySelector(".stui-pannel__head h3.title")) || "";
-                        const comics = this.parseCards(panel);
-                        if (comics.length > 0) {
-                            const key = heading || "推荐漫画";
-                            if (!parts[key]) parts[key] = comics;
-                        }
-                    }
-                    if (Object.keys(parts).length === 0) {
-                        parts["热门漫画"] = this.parseCards(doc);
-                    }
-                    return parts;
-                } finally {
-                    doc.dispose();
-                }
-            },
+            title: "最新更新",
+            type: "multiPageComicList",
+            load: async (page) => this.loadListPage("All", page),
+        },
+        {
+            title: "韩漫",
+            type: "multiPageComicList",
+            load: async (page) => this.loadListPage("Kc", page),
+        },
+        {
+            title: "日漫",
+            type: "multiPageComicList",
+            load: async (page) => this.loadListPage("Jc", page),
+        },
+        {
+            title: "国漫",
+            type: "multiPageComicList",
+            load: async (page) => this.loadListPage("Cc", page),
         },
     ]
 
@@ -152,16 +160,16 @@ class KalaManhua extends ComicSource {
             {
                 name: "地区",
                 type: "fixed",
-                categories: ["日漫", "韩漫", "国漫", "欧美"],
+                categories: ["全部", "日漫", "韩漫", "国漫", "欧美"],
                 itemType: "category",
-                categoryParams: ["日漫", "韩漫", "国漫", "欧美"],
+                categoryParams: ["list:All", "list:Jc", "list:Kc", "list:Cc", "list:Ec"],
             },
             {
                 name: "题材",
                 type: "fixed",
-                categories: ["热血", "冒险", "爱情", "玄幻", "搞笑", "校园", "后宫", "奇幻"],
+                categories: ["热血", "冒险", "恋爱", "魔法", "搞笑", "校园", "都市", "悬疑", "科幻"],
                 itemType: "category",
-                categoryParams: ["热血", "冒险", "爱情", "玄幻", "搞笑", "校园", "后宫", "奇幻"],
+                categoryParams: ["tag:热血", "tag:冒险", "tag:恋爱", "tag:魔法", "tag:搞笑", "tag:校园", "tag:都市", "tag:悬疑", "tag:科幻"],
             },
         ],
         enableRankingPage: false,
@@ -169,10 +177,15 @@ class KalaManhua extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
-            const kw = encodeURIComponent(param || category);
+            const p = String(param || "");
+            if (p.startsWith("list:")) {
+                return this.loadListPage(p.slice(5), page);
+            }
+            const tag = p.startsWith("tag:") ? p.slice(4) : (p || category);
+            const enc = encodeURIComponent(tag);
             const path = page > 1
-                ? `/search/page/${page}/wd/${kw}.html`
-                : `/search/wd/${kw}.html`;
+                ? `/type/All--${enc}---${page}.html`
+                : `/type/All--${enc}---.html`;
             const html = await this.get(path);
             const doc = new HtmlDocument(html);
             try {
