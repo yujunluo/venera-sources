@@ -1,6 +1,6 @@
 /**
  * 大鸟禁漫 (daniao5.com) Venera 漫画源
- * 版本: 1.0.0
+ * 版本: 1.1.0（图片失败自动换镜像域名）
  * 2026-12 实测四环全通（直连秒开、含 3D漫画/韩漫/日漫/真人/短篇）
  */
 class Daniao5 extends ComicSource {
@@ -8,7 +8,7 @@ class Daniao5 extends ComicSource {
 
     key = "daniao5"
 
-    version = "1.0.0"
+    version = "1.1.0"
 
     minAppVersion = "1.6.3"
 
@@ -286,22 +286,68 @@ class Daniao5 extends ComicSource {
             }
         },
 
+        // 2026-12 实测：img.nnpic.xyz 与 thumb.niaopic.com 同路径互为镜像；
+        // new.niaopic.com 是独立存储，无镜像，只能原样重试。
+        // 注意：comic 的方法都是箭头函数，this 是 ComicSource 实例，
+        // 所以兜底逻辑必须内联在这里，不能挂到 comic 对象上。
         onImageLoad: (url, comicId, epId) => {
-            return {
-                headers: {
-                    "User-Agent": this.UA,
-                    "Referer": this.baseUrl + "/",
-                },
+            const mirrors = {
+                "img.nnpic.xyz": ["thumb.niaopic.com"],
+                "thumb.niaopic.com": ["img.nnpic.xyz"],
             };
+            const build = (u, allowMirror) => {
+                return {
+                    url: u,
+                    headers: {
+                        "User-Agent": this.UA,
+                        "Referer": this.baseUrl + "/",
+                    },
+                    onLoadFailed: () => {
+                        try {
+                            const parsed = new URL(u);
+                            const alts = allowMirror ? (mirrors[parsed.host] || []) : [];
+                            if (alts.length > 0) {
+                                // 换镜像域名，新配置继续带兜底（App 最多重试 5 次）。
+                                return build("https://" + alts[0] + parsed.pathname + parsed.search, false);
+                            }
+                            // 无镜像可换：原样再试一次（新连接），应对瞬时故障。
+                            return build(u, false);
+                        } catch (e) {
+                            return null;
+                        }
+                    },
+                };
+            };
+            return build(url, true);
         },
 
         onThumbnailLoad: (url) => {
-            return {
-                headers: {
-                    "User-Agent": this.UA,
-                    "Referer": this.baseUrl + "/",
-                },
+            const mirrors = {
+                "img.nnpic.xyz": ["thumb.niaopic.com"],
+                "thumb.niaopic.com": ["img.nnpic.xyz"],
             };
+            const build = (u, allowMirror) => {
+                return {
+                    url: u,
+                    headers: {
+                        "User-Agent": this.UA,
+                        "Referer": this.baseUrl + "/",
+                    },
+                    onLoadFailed: () => {
+                        try {
+                            const parsed = new URL(u);
+                            const alts = allowMirror ? (mirrors[parsed.host] || []) : [];
+                            if (alts.length > 0) {
+                                return build("https://" + alts[0] + parsed.pathname + parsed.search, false);
+                            }
+                            return build(u, false);
+                        } catch (e) {
+                            return null;
+                        }
+                    },
+                };
+            };
+            return build(url, true);
         },
     }
 }
