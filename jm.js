@@ -16,7 +16,7 @@ class JM extends ComicSource {
     static jmPkgName = "com.example.app"
 
     // update url
-    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/jm.js"
+    url = "https://yujunluo.github.io/venera-sources/jm.js"
 
     dailyCheckInInProgress = false
 

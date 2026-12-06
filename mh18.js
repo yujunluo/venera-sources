@@ -23,7 +23,7 @@ class MH18 extends ComicSource {
 
     minAppVersion = "1.6.3"
 
-    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/mh18.js"
+    url = "https://yujunluo.github.io/venera-sources/mh18.js"
 
     UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 

@@ -188,7 +188,7 @@ class MyComic extends ComicSource {
 
     minAppVersion = "1.4.6";
 
-    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/mycomic.js";
+    url = "https://yujunluo.github.io/venera-sources/mycomic.js";
 
     init() {
         // Check if cf_clearance cookie exists; if not, the user may need to "login"

@@ -129,7 +129,7 @@ class JComic extends ComicSource {
   version = "1.0.0";
   minAppVersion = "1.4.6";
 
-  url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/jcomic.js";
+  url = "https://yujunluo.github.io/venera-sources/jcomic.js";
 
   currentComic = null;
 

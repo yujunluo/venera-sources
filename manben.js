@@ -17,7 +17,7 @@ class Manben extends ComicSource {
 
     minAppVersion = "1.6.3";
 
-    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/manben.js";
+    url = "https://yujunluo.github.io/venera-sources/manben.js";
 
     HOST = "https://www.manben.com";
 

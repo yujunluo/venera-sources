@@ -12,7 +12,7 @@ class KalaManhua extends ComicSource {
 
     minAppVersion = "1.6.3"
 
-    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/kalamanhua.js"
+    url = "https://yujunluo.github.io/venera-sources/kalamanhua.js"
 
     UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 

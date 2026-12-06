@@ -12,7 +12,7 @@ class Ehentai extends ComicSource {
     minAppVersion = "1.5.3"
 
     // update url
-    url = "https://cdn.jsdelivr.net/gh/yujunluo/venera-sources@main/ehentai.js"
+    url = "https://yujunluo.github.io/venera-sources/ehentai.js"
 
     /**
      * cached api key
