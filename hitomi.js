@@ -1,5 +1,43 @@
 /** @type {import('./_venera_.js')} */
 
+
+// [WorkBuddy] 统一中文状态码与拦截原因格式化
+function __wbHttpErr(resOrStatus, extraReason) {
+    const isObj = resOrStatus && typeof resOrStatus === "object";
+    const status = isObj ? Number(resOrStatus.status || 0) : Number(resOrStatus || 0);
+    const body = isObj && typeof resOrStatus.body === "string" ? resOrStatus.body : "";
+    const hdrs = (isObj && resOrStatus.headers) || {};
+    const cfMitigated = String(hdrs["cf-mitigated"] || hdrs["CF-Mitigated"] || "").toLowerCase();
+    const isCfChallenge = cfMitigated.indexOf("challenge") !== -1 ||
+        body.indexOf("challenge-platform") !== -1 ||
+        body.indexOf("cf-browser-verification") !== -1 ||
+        body.indexOf("Just a moment") !== -1 ||
+        body.indexOf("__cf_chl_") !== -1;
+    const suffix = extraReason ? "（" + String(extraReason).trim() + "）" : "";
+    if (status === 401) {
+        return "源站接口鉴权异常（HTTP 401，该站无需注册登录）：临时访问凭证可能已过期，请刷新重试" + suffix;
+    }
+    if (isCfChallenge && (status === 403 || status === 503)) {
+        return "触发网站 Cloudflare 人机验证拦截（并非需要登录账号）：请点击「完成人机验证」或切换代理节点后重试（HTTP " + status + "）" + suffix;
+    }
+    if (status === 403) {
+        return "访问被源站拒绝（HTTP 403）：可能是当前代理节点地区受限或触发防爬拦截，建议切换代理节点或分流" + suffix;
+    }
+    if (status === 404) {
+        return "目标漫画或章节在源站不存在或已被下架（HTTP 404）" + suffix;
+    }
+    if (status === 429) {
+        return "请求过于频繁或当前代理 IP 被源站临时限流（如共享节点被封禁），请切换代理节点 IP 或稍后再试（HTTP 429）" + suffix;
+    }
+    if (status >= 500) {
+        return "源站服务器暂时故障或维护中（HTTP " + status + "），并非软件问题，请稍后重试或切换分流" + suffix;
+    }
+    if (!status) {
+        return "网络连接失败：无法连接到源站服务器，请检查网络或代理设置" + suffix;
+    }
+    return "请求源站失败（HTTP " + status + "），请稍后重试或切换分流" + suffix;
+}
+
 const domain2 = "gold-usergeneratedcontent.net";
 const domain = "ltn." + domain2;
 
@@ -142,7 +180,7 @@ function decode_node(data) {
   for (let i = 0; i < number_of_keys; i++) {
     const key_size = view.getInt32(pos, false /* big-endian */);
     if (!key_size || key_size > 32) {
-      throw new Error("fatal: !key_size || key_size > 32");
+      throw new Error("解析 hitomi 索引节点失败：索引键长度异常");
     }
     pos += 4;
 
@@ -185,14 +223,14 @@ async function get_url_at_range(url, range) {
   if (range) headers.range = `bytes=${range[0]}-${range[1]}`;
   const res = await Network.fetchBytes("GET", url, headers);
   if (res.status !== 200 && res.status !== 206) {
-    throw new Error("get_url_at_range: " + res.status);
+    throw new Error(__wbHttpErr(res, "读取 hitomi 索引分片失败"));
   }
   return new Uint8Array(res.body);
 }
 
 async function get_node_at_address(field, address) {
   if (!galleries_index_version)
-    throw new Error("galleries_index_version is not set");
+    throw new Error("hitomi 索引版本号未初始化，请刷新重试");
   const url =
     "https://" +
     domain +
@@ -218,7 +256,7 @@ async function get_galleryids_from_data(data) {
     ".data";
   let [offset, length] = data;
   if (length > 100000000 || length <= 0) {
-    throw new Error("length " + length + " is too long");
+    throw new Error("hitomi 索引数据分片长度异常（" + length + "）");
   }
   const inbuf = await get_url_at_range(url, [offset, offset + length - 1]);
   let galleryids = [];
@@ -231,16 +269,9 @@ async function get_galleryids_from_data(data) {
   let expected_length = number_of_galleryids * 4 + 4;
 
   if (number_of_galleryids > 10000000 || number_of_galleryids <= 0) {
-    throw new Error(
-      "number_of_galleryids " + number_of_galleryids + " is too long"
-    );
+    throw new Error("hitomi 画廊索引数量异常（" + number_of_galleryids + "）");
   } else if (inbuf.byteLength !== expected_length) {
-    throw new Error(
-      "inbuf.byteLength " +
-        inbuf.byteLength +
-        " !== expected_length " +
-        expected_length
-    );
+    throw new Error("hitomi 索引字节长度校验不匹配，请检查网络后重试");
   }
 
   for (let i = 0; i < number_of_galleryids; ++i) {
@@ -405,7 +436,7 @@ async function get_galleryids_and_count({ range, state }) {
     headers
   );
   if (resp.status !== 200 && resp.status !== 206) {
-    throw `failed fetch: ${resp.status}`;
+    throw __wbHttpErr(resp);
   }
   let itemCount = 0;
   const temp = parseInt(
@@ -434,7 +465,7 @@ async function get_single_galleryblock(gid) {
 }
 
 async function get_galleryblocks(gids) {
-  if (gids.length > 25) throw new Error("Be careful: too many blocks");
+  if (gids.length > 25) throw new Error("单次批量请求的画廊卡片数量过多（超过 25 个）");
   return await Promise.all(gids.map((n) => get_single_galleryblock(n)));
 }
 
@@ -450,7 +481,7 @@ async function get_index_version(name = "galleriesindex") {
   if (resp.status === 200) {
     return resp.body;
   } else {
-    throw new Error(resp.status);
+    throw new Error(__wbHttpErr(resp));
   }
 }
 
@@ -466,11 +497,11 @@ async function get_image_srcs(files) {
     }
   );
   if (resp.status >= 400) {
-    throw new Error(resp.status);
+    throw new Error(__wbHttpErr(resp));
   }
 
   eval(resp.body);
-  if (!gg.b) throw new Error();
+  if (!gg.b) throw new Error("解析 hitomi 图片路由参数（gg.js）失败，请稍后重试");
 
   const subdomain_from_url = (url, base, dir) => {
     var retval = "";
@@ -578,7 +609,7 @@ async function get_gallery_detail(gid) {
     { referer: refererUrl }
   );
   if (resp.status !== 200) {
-    throw new Error(resp.status);
+    throw new Error(__wbHttpErr(resp));
   }
   return parseGalleryDetail(resp.body);
 }
@@ -759,7 +790,7 @@ async function search(options) {
       orderbydirection: options.orderbydirection,
     };
     const n = parsed.positive_terms[0];
-    if (!n.namespace) throw new Error("");
+    if (!n.namespace) throw new Error("搜索关键词格式有误：缺少标签命名空间");
     if (n.namespace === "language") {
       state.language = n.value;
     } else {
@@ -995,7 +1026,7 @@ class Hitomi extends ComicSource {
   // unique id of the source
   key = "hitomi";
 
-  version = "1.1.2";
+  version = "1.1.3";
 
   minAppVersion = "1.4.6";
 
@@ -1593,7 +1624,7 @@ class Hitomi extends ComicSource {
         if (r) {
           return r[1];
         } else {
-          throw new Error("Invalid gallery url of hitomi.la");
+          throw new Error("无效的 hitomi.la 画廊链接");
         }
       },
     },

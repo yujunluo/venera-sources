@@ -1,4 +1,42 @@
 /** @type {import('./_venera_.js')} */
+
+// [WorkBuddy] 统一中文状态码与拦截原因格式化
+function __wbHttpErr(resOrStatus, extraReason) {
+    const isObj = resOrStatus && typeof resOrStatus === "object";
+    const status = isObj ? Number(resOrStatus.status || 0) : Number(resOrStatus || 0);
+    const body = isObj && typeof resOrStatus.body === "string" ? resOrStatus.body : "";
+    const hdrs = (isObj && resOrStatus.headers) || {};
+    const cfMitigated = String(hdrs["cf-mitigated"] || hdrs["CF-Mitigated"] || "").toLowerCase();
+    const isCfChallenge = cfMitigated.indexOf("challenge") !== -1 ||
+        body.indexOf("challenge-platform") !== -1 ||
+        body.indexOf("cf-browser-verification") !== -1 ||
+        body.indexOf("Just a moment") !== -1 ||
+        body.indexOf("__cf_chl_") !== -1;
+    const suffix = extraReason ? "（" + String(extraReason).trim() + "）" : "";
+    if (status === 401) {
+        return "需要登录账号：该内容或功能需登录源站账号后才能访问（HTTP 401）" + suffix;
+    }
+    if (isCfChallenge && (status === 403 || status === 503)) {
+        return "触发网站 Cloudflare 人机验证拦截（并非需要登录账号）：请点击「完成人机验证」或切换代理节点后重试（HTTP " + status + "）" + suffix;
+    }
+    if (status === 403) {
+        return "访问被源站拒绝（HTTP 403）：可能是当前代理节点地区受限或触发防爬拦截，建议切换代理节点或分流" + suffix;
+    }
+    if (status === 404) {
+        return "目标漫画或章节在源站不存在或已被下架（HTTP 404）" + suffix;
+    }
+    if (status === 429) {
+        return "请求过于频繁或当前代理 IP 被源站临时限流（如共享节点被封禁），请切换代理节点 IP 或稍后再试（HTTP 429）" + suffix;
+    }
+    if (status >= 500) {
+        return "源站服务器暂时故障或维护中（HTTP " + status + "），并非软件问题，请稍后重试或切换分流" + suffix;
+    }
+    if (!status) {
+        return "网络连接失败：无法连接到源站服务器，请检查网络或代理设置" + suffix;
+    }
+    return "请求源站失败（HTTP " + status + "），请稍后重试或切换分流" + suffix;
+}
+
 class MangaDex extends ComicSource {
     // Note: The fields which are marked as [Optional] should be removed if not used
 
@@ -8,7 +46,7 @@ class MangaDex extends ComicSource {
     // unique id of the source
     key = "manga_dex"
 
-    version = "1.2.2"
+    version = "1.2.3"
 
     minAppVersion = "1.6.0"
 
@@ -279,7 +317,7 @@ class MangaDex extends ComicSource {
     categoryComics = {
         load: async (category, param, options = [], page = 1) => {
             if (!param) {
-                throw new Error("No tag id provided for category comics")
+                throw new Error("分类缺少标签 ID 参数，无法加载漫画列表")
             }
 
             const parseOption = (option, fallback) => {
@@ -338,7 +376,7 @@ class MangaDex extends ComicSource {
             let url = `https://api.mangadex.org/manga?${params.join("&")}`
             let res = await fetch(url, { headers: this.apiHeaders })
             if (!res.ok) {
-                throw new Error("Network response was not ok")
+                throw new Error(__wbHttpErr(res.status))
             }
             let data = await res.json()
             let total = data['total'] || 0
@@ -478,7 +516,7 @@ class MangaDex extends ComicSource {
             }
             let res = await fetch(url, { headers: this.apiHeaders })
             if (!res.ok) {
-                throw new Error("Network response was not ok")
+                throw new Error(__wbHttpErr(res.status))
             }
             let data = await res.json()
             let total = data['total']
@@ -539,7 +577,7 @@ class MangaDex extends ComicSource {
         getComic: async (id) => {
             let res = await fetch(`https://api.mangadex.org/manga/${id}?includes[]=cover_art&includes[]=artist&includes[]=author`, { headers: this.apiHeaders })
             if (!res.ok) {
-                throw new Error("Network response was not ok")
+                throw new Error(__wbHttpErr(res.status))
             }
             let data = await res.json()
             return this.api.parseComic(data['data'])
@@ -555,7 +593,7 @@ class MangaDex extends ComicSource {
                 let url = `https://api.mangadex.org/manga/${id}/feed?limit=500&offset=${offset}&order[chapter]=asc&order[updatedAt]=asc`
                 let res = await fetch(url, { headers: this.apiHeaders })
                 if (!res.ok) {
-                    throw new Error("Network response was not ok")
+                    throw new Error(__wbHttpErr(res.status))
                 }
                 let data = await res.json()
                 for (let chapter of data['data'] || []) {
@@ -616,7 +654,7 @@ class MangaDex extends ComicSource {
         getStats: async (id) => {
             let res = await fetch(`https://api.mangadex.org/statistics/manga/${id}`, { headers: this.apiHeaders })
             if (!res.ok) {
-                throw new Error("Network response was not ok")
+                throw new Error(__wbHttpErr(res.status))
             }
             let data = await res.json()
             let stats = data['statistics']?.[id] || {}
@@ -687,11 +725,11 @@ class MangaDex extends ComicSource {
          */
         loadEp: async (comicId, epId) => {
             if (!epId) {
-                throw new Error("No chapter id provided")
+                throw new Error("章节 ID 为空，无法加载章节图片")
             }
             let res = await fetch(`https://api.mangadex.org/at-home/server/${epId}`, { headers: this.apiHeaders })
             if (!res.ok) {
-                throw new Error("Network response was not ok")
+                throw new Error(__wbHttpErr(res.status))
             }
             let data = await res.json()
             let images = []
@@ -776,7 +814,7 @@ class MangaDex extends ComicSource {
             let url = `https://forums.mangadex.org/threads/${threadId}/page-${page}`;
             let res = await fetch(url);
             if (!res.ok) {
-                throw new Error(`Failed to load forum page: ${res.status}`);
+                throw new Error(__wbHttpErr(res.status, "加载 MangaDex 论坛评论页失败"));
             }
             let htmlText = await res.text();
             let document = new HtmlDocument(htmlText);
@@ -881,11 +919,11 @@ class MangaDex extends ComicSource {
         sendComment: async (comicId, subId, content, replyTo) => {
             let stats = await this.comic.getStats(comicId)
             let threadId = stats.threadId
-            if (!threadId) throw new Error("This manga has no discussion thread")
+            if (!threadId) throw new Error("该漫画暂无对应的论坛讨论帖")
 
             let threadUrl = `https://forums.mangadex.org/threads/${threadId}/page-1`
             let page = await fetch(threadUrl)
-            if (!page.ok) throw new Error(`Failed to load forum page: ${page.status}`)
+            if (!page.ok) throw new Error(__wbHttpErr(page.status, "加载 MangaDex 论坛讨论帖失败"))
             let document = new HtmlDocument(await page.text())
             let tokenInput = document.querySelector('input[name="_xfToken"]')
             let token = tokenInput ? tokenInput.attributes['value'] : null
@@ -893,7 +931,7 @@ class MangaDex extends ComicSource {
             let action = form ? form.attributes['action'] : null
             document.dispose()
             if (!token || !action) {
-                throw new Error("Login required to comment on MangaDex")
+                throw new Error("需要登录账号：发表评论需先在漫画源设置中登录 MangaDex 论坛账号")
             }
             if (action.startsWith('/')) action = `https://forums.mangadex.org${action}`
             let fields = `_xfToken=${encodeURIComponent(token)}` +
@@ -909,9 +947,7 @@ class MangaDex extends ComicSource {
                 body: Convert.encodeUtf8(fields),
             })
             if (!response.ok) {
-                throw new Error(response.status === 401 || response.status === 403
-                    ? "Login required to comment on MangaDex"
-                    : `Failed to send comment: ${response.status}`)
+                throw new Error(response.status === 401 || response.status === 403 ? "需要登录账号：发表评论需先在漫画源设置中登录 MangaDex 论坛账号（HTTP " + response.status + "）" : __wbHttpErr(response.status, "发表评论失败"))
             }
         },
         // MangaDex does not expose a separate chapter-comment API. Chapter

@@ -1,10 +1,47 @@
+// [WorkBuddy] 统一中文状态码与拦截原因格式化
+function __wbHttpErr(resOrStatus, extraReason) {
+    const isObj = resOrStatus && typeof resOrStatus === "object";
+    const status = isObj ? Number(resOrStatus.status || 0) : Number(resOrStatus || 0);
+    const body = isObj && typeof resOrStatus.body === "string" ? resOrStatus.body : "";
+    const hdrs = (isObj && resOrStatus.headers) || {};
+    const cfMitigated = String(hdrs["cf-mitigated"] || hdrs["CF-Mitigated"] || "").toLowerCase();
+    const isCfChallenge = cfMitigated.indexOf("challenge") !== -1 ||
+        body.indexOf("challenge-platform") !== -1 ||
+        body.indexOf("cf-browser-verification") !== -1 ||
+        body.indexOf("Just a moment") !== -1 ||
+        body.indexOf("__cf_chl_") !== -1;
+    const suffix = extraReason ? "（" + String(extraReason).trim() + "）" : "";
+    if (status === 401) {
+        return "需要登录账号：该内容或功能需登录源站账号后才能访问（HTTP 401）" + suffix;
+    }
+    if (isCfChallenge && (status === 403 || status === 503)) {
+        return "触发网站 Cloudflare 人机验证拦截（并非需要登录账号）：请点击「完成人机验证」或切换代理节点后重试（HTTP " + status + "）" + suffix;
+    }
+    if (status === 403) {
+        return "访问被源站拒绝（HTTP 403）：可能是当前代理节点地区受限或触发防爬拦截，建议切换代理节点或分流" + suffix;
+    }
+    if (status === 404) {
+        return "目标漫画或章节在源站不存在或已被下架（HTTP 404）" + suffix;
+    }
+    if (status === 429) {
+        return "请求过于频繁或当前代理 IP 被源站临时限流（如共享节点被封禁），请切换代理节点 IP 或稍后再试（HTTP 429）" + suffix;
+    }
+    if (status >= 500) {
+        return "源站服务器暂时故障或维护中（HTTP " + status + "），并非软件问题，请稍后重试或切换分流" + suffix;
+    }
+    if (!status) {
+        return "网络连接失败：无法连接到源站服务器，请检查网络或代理设置" + suffix;
+    }
+    return "请求源站失败（HTTP " + status + "），请稍后重试或切换分流" + suffix;
+}
+
 class CopyManga extends ComicSource {
 
     name = "拷贝漫画M"
 
     key = "copy_manga_multi_accounts"
 
-    version = "1.4.3"
+    version = "1.4.4"
 
     minAppVersion = "1.6.0"
 
@@ -202,7 +239,7 @@ class CopyManga extends ComicSource {
                 this.saveData('account_token_0', token)
                 return "ok"
             } else {
-                throw `Invalid Status Code ${res.status}`
+                throw __wbHttpErr(res)
             }
         },
         logout: () => {
@@ -223,7 +260,7 @@ class CopyManga extends ComicSource {
                 )
 
                 if (dataStr.status !== 200) {
-                    throw `Invalid status code: ${dataStr.status}`
+                    throw __wbHttpErr(dataStr)
                 }
 
                 let data = JSON.parse(dataStr.body)
@@ -371,7 +408,7 @@ class CopyManga extends ComicSource {
                 this.headers
             )
             if (res.status !== 200) {
-                throw `Invalid status code: ${res.status}`
+                throw __wbHttpErr(res)
             }
 
             let data = JSON.parse(res.body)
@@ -505,7 +542,7 @@ class CopyManga extends ComicSource {
                 )
             }
             if (res.status !== 200) {
-                throw `Invalid status code: ${res.status}`
+                throw __wbHttpErr(res)
             }
 
             let data = JSON.parse(res.body)
@@ -577,7 +614,7 @@ class CopyManga extends ComicSource {
         addOrDelFavorite: async (comicId, folderId, isAdding) => {
             let token = this.loadData(`account_token_${folderId}`);
             if (folderId === "-1") throw "无法收藏到'全部'";
-            if (!token) throw "未登录";
+            if (!token) throw "需要登录账号：该功能需登录拷贝漫画账号后才能使用";
 
             let is_collect = isAdding ? 1 : 0;
             let headers = this._headersForToken(token);
@@ -587,7 +624,7 @@ class CopyManga extends ComicSource {
                 headers
             );
             if (comicData.status !== 200) {
-                throw `Invalid status code: ${comicData.status}`;
+                throw __wbHttpErr(comicData);
             }
             let comic_id = JSON.parse(comicData.body).results.comic.uuid;
             let res = await Network.post(
@@ -602,7 +639,7 @@ class CopyManga extends ComicSource {
                 throw `Login expired`;
             }
             if (res.status !== 200) {
-                throw `Invalid status code: ${res.status}`;
+                throw __wbHttpErr(res);
             }
             return "ok";
         },
@@ -612,7 +649,7 @@ class CopyManga extends ComicSource {
                 return this._loadAllFavorites(page);
             }
             let token = this.loadData(`account_token_${folder}`);
-            if (!token) throw "未登录";
+            if (!token) throw "需要登录账号：该功能需登录拷贝漫画账号后才能使用";
             return this._loadSingleFavorites(token, page);
         }
     }
@@ -653,10 +690,10 @@ class CopyManga extends ComicSource {
         let url = `${this.apiUrl}/api/v3/member/collect/comics?limit=30&offset=${offset}&free_type=1&ordering=${ordering}`;
         let res = await Network.get(url, this._headersForToken(token));
         if (res.status === 401) {
-            throw `${name ? name + " " : ""}Login expired`;
+            throw name ? `附属账号「${name}」登录状态已失效，请在漫画源设置中重新登录附属账号` : "Login expired";
         }
         if (res.status !== 200) {
-            throw `Invalid status code: ${res.status}`;
+            throw __wbHttpErr(res);
         }
         let data = JSON.parse(res.body);
         return {
@@ -879,7 +916,7 @@ class CopyManga extends ComicSource {
                         this.headers
                     );
                     if (res.status !== 200) {
-                        throw `Invalid status code: ${res.status}`;
+                        throw __wbHttpErr(res);
                     }
                     let data = JSON.parse(res.body);
                     let eps = new Map();
@@ -897,7 +934,7 @@ class CopyManga extends ComicSource {
                                 this.headers
                             );
                             if (res.status !== 200) {
-                                throw `Invalid status code: ${res.status}`;
+                                throw __wbHttpErr(res);
                             }
                             data = JSON.parse(res.body);
                             data.results.list.forEach((e) => {
@@ -954,7 +991,7 @@ class CopyManga extends ComicSource {
             ])
 
             if (results[0].status !== 200) {
-                throw `Invalid status code: ${res.status}`;
+                throw __wbHttpErr(res);
             }
 
             let data = JSON.parse(results[0].body).results;
@@ -1031,7 +1068,7 @@ class CopyManga extends ComicSource {
                     }
 
                     if (res.status !== 200) {
-                        throw `Invalid status code: ${res.status}`;
+                        throw __wbHttpErr(res);
                     }
 
                     data = JSON.parse(res.body);
@@ -1061,7 +1098,7 @@ class CopyManga extends ComicSource {
                     }
                     attempt++;
                     if (attempt >= maxAttempts) {
-                        throw error;
+                        throw "请求过于频繁或当前代理 IP 被源站临时限流（多次等待重试仍未解除），请切换代理节点 IP 或稍后再试";
                     }
                 }
             }
@@ -1080,7 +1117,7 @@ class CopyManga extends ComicSource {
                 if (res.status === 210) {
                     throw "210：注冊用戶一天可以發5條評論"
                 }
-                throw `Invalid status code: ${res.status}`;
+                throw __wbHttpErr(res);
             }
 
             let data = JSON.parse(res.body);
@@ -1104,7 +1141,7 @@ class CopyManga extends ComicSource {
         sendComment: async (comicId, subId, content, replyTo) => {
             let token = this.loadData("account_token_0");
             if (!token) {
-                throw "未登录"
+                throw "需要登录账号：该功能需登录拷贝漫画账号后才能使用"
             }
             if (!replyTo) {
                 replyTo = '';
@@ -1124,7 +1161,7 @@ class CopyManga extends ComicSource {
             }
 
             if (res.status !== 200) {
-                throw `Invalid status code: ${res.status}`;
+                throw __wbHttpErr(res);
             } else {
                 return "ok"
             }
@@ -1137,7 +1174,7 @@ class CopyManga extends ComicSource {
             );
 
             if (res.status !== 200) {
-                throw `Invalid status code: ${res.status}`;
+                throw __wbHttpErr(res);
             }
 
             let data = JSON.parse(res.body);
@@ -1161,7 +1198,7 @@ class CopyManga extends ComicSource {
         sendChapterComment: async (comicId, epId, content, replyTo) => {
             let token = this.loadData("account_token_0");
             if (!token) {
-                throw "未登录"
+                throw "需要登录账号：该功能需登录拷贝漫画账号后才能使用"
             }
             let res = await Network.post(
                 `${this.apiUrl}/api/v3/member/roast`,
@@ -1180,7 +1217,7 @@ class CopyManga extends ComicSource {
                 if (res.status === 210) {
                     throw `210:评论过于频繁或评论内容过短过长`;
                 }
-                throw `Invalid status code: ${res.status}`;
+                throw __wbHttpErr(res);
             } else {
                 return "ok"
             }

@@ -1,9 +1,46 @@
+// [WorkBuddy] 统一中文状态码与拦截原因格式化
+function __wbHttpErr(resOrStatus, extraReason) {
+    const isObj = resOrStatus && typeof resOrStatus === "object";
+    const status = isObj ? Number(resOrStatus.status || 0) : Number(resOrStatus || 0);
+    const body = isObj && typeof resOrStatus.body === "string" ? resOrStatus.body : "";
+    const hdrs = (isObj && resOrStatus.headers) || {};
+    const cfMitigated = String(hdrs["cf-mitigated"] || hdrs["CF-Mitigated"] || "").toLowerCase();
+    const isCfChallenge = cfMitigated.indexOf("challenge") !== -1 ||
+        body.indexOf("challenge-platform") !== -1 ||
+        body.indexOf("cf-browser-verification") !== -1 ||
+        body.indexOf("Just a moment") !== -1 ||
+        body.indexOf("__cf_chl_") !== -1;
+    const suffix = extraReason ? "（" + String(extraReason).trim() + "）" : "";
+    if (status === 401) {
+        return "需要登录账号：该内容或功能需登录源站账号后才能访问（HTTP 401）" + suffix;
+    }
+    if (isCfChallenge && (status === 403 || status === 503)) {
+        return "触发网站 Cloudflare 人机验证拦截（并非需要登录账号）：请点击「完成人机验证」或切换代理节点后重试（HTTP " + status + "）" + suffix;
+    }
+    if (status === 403) {
+        return "访问被源站拒绝（HTTP 403）：可能是当前代理节点地区受限或触发防爬拦截，建议切换代理节点或分流" + suffix;
+    }
+    if (status === 404) {
+        return "目标漫画或章节在源站不存在或已被下架（HTTP 404）" + suffix;
+    }
+    if (status === 429) {
+        return "请求过于频繁或当前代理 IP 被源站临时限流（如共享节点被封禁），请切换代理节点 IP 或稍后再试（HTTP 429）" + suffix;
+    }
+    if (status >= 500) {
+        return "源站服务器暂时故障或维护中（HTTP " + status + "），并非软件问题，请稍后重试或切换分流" + suffix;
+    }
+    if (!status) {
+        return "网络连接失败：无法连接到源站服务器，请检查网络或代理设置" + suffix;
+    }
+    return "请求源站失败（HTTP " + status + "），请稍后重试或切换分流" + suffix;
+}
+
 class Picacg extends ComicSource {
     name = "Picacg"
 
     key = "picacg"
 
-    version = "1.0.8"
+    version = "1.0.9"
 
     minAppVersion = "1.0.0"
 
@@ -68,7 +105,7 @@ class Picacg extends ComicSource {
         if (res.status !== 200) {
             let reason = ''
             try { reason = JSON.parse(res.body).message ?? '' } catch (e) {}
-            throw 'HTTP ' + res.status + (reason ? ': ' + reason : '')
+            throw __wbHttpErr(res, reason)
         }
         return JSON.parse(res.body)
     }
@@ -76,11 +113,11 @@ class Picacg extends ComicSource {
     account = {
         reLogin: async () => {
             if (!this.isLogged) {
-                throw new Error('Not logged in');
+                throw new Error('需要登录账号：哔咔漫画需登录源站账号后才能浏览与访问');
             }
             let account = this.loadData('account')
             if (!Array.isArray(account)) {
-                throw new Error('Failed to reLogin: Invalid account data');
+                throw new Error('自动重登失败：本地保存的账号信息无效，请重新登录哔咔账号');
             }
             let username = account[0]
             let password = account[1]
@@ -99,7 +136,7 @@ class Picacg extends ComicSource {
             if (res.status === 200) {
                 let json = JSON.parse(res.body)
                 if (!json.data?.token) {
-                    throw 'Failed to get token\nResponse: ' + res.body
+                    throw '登录失败：源站未返回有效登录令牌，请检查账号密码或切换分流后重试'
                 }
                 this.saveData('token', json.data.token)
                 return 'ok'
@@ -140,7 +177,7 @@ class Picacg extends ComicSource {
             title: "Picacg Random",
             type: "multiPageComicList",
             load: async (page) => {
-                if (!this.isLogged) throw 'Not logged in'
+                if (!this.isLogged) throw '需要登录账号：哔咔漫画需登录源站账号后才能浏览与访问'
                 let data = await this.json('GET', 'comics/random')
                 return { comics: data.data.comics.map(c => this.parseComic(c)) }
             }
@@ -149,7 +186,7 @@ class Picacg extends ComicSource {
             title: "Picacg Latest",
             type: "multiPageComicList",
             load: async (page) => {
-                if (!this.isLogged) throw 'Not logged in'
+                if (!this.isLogged) throw '需要登录账号：哔咔漫画需登录源站账号后才能浏览与访问'
                 let data = await this.json('GET', `comics?page=${page}&s=dd`)
                 return { comics: data.data.comics.docs.map(c => this.parseComic(c)) }
             }
@@ -158,7 +195,7 @@ class Picacg extends ComicSource {
             title: "Picacg H24",
             type: "multiPageComicList",
             load: async (page) => {
-                if (!this.isLogged) throw 'Not logged in'
+                if (!this.isLogged) throw '需要登录账号：哔咔漫画需登录源站账号后才能浏览与访问'
                 let data = await this.json('GET', 'comics/leaderboard?tt=H24&ct=VC')
                 return { comics: data.data.comics.map(c => this.parseComic(c)) }
             }
@@ -167,7 +204,7 @@ class Picacg extends ComicSource {
             title: "Picacg D7",
             type: "multiPageComicList",
             load: async (page) => {
-                if (!this.isLogged) throw 'Not logged in'
+                if (!this.isLogged) throw '需要登录账号：哔咔漫画需登录源站账号后才能浏览与访问'
                 let data = await this.json('GET', 'comics/leaderboard?tt=D7&ct=VC')
                 return { comics: data.data.comics.map(c => this.parseComic(c)) }
             }
@@ -176,7 +213,7 @@ class Picacg extends ComicSource {
             title: "Picacg D30",
             type: "multiPageComicList",
             load: async (page) => {
-                if (!this.isLogged) throw 'Not logged in'
+                if (!this.isLogged) throw '需要登录账号：哔咔漫画需登录源站账号后才能浏览与访问'
                 let data = await this.json('GET', 'comics/leaderboard?tt=D30&ct=VC')
                 return { comics: data.data.comics.map(c => this.parseComic(c)) }
             }

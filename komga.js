@@ -4,7 +4,7 @@ class Komga extends ComicSource {
 
 	key = "komga"
 
-	version = "1.0.0"
+	version = "1.0.1"
 
 	minAppVersion = "1.4.0"
 
@@ -89,10 +89,16 @@ class Komga extends ComicSource {
 				}
 			)
 			if (res.status === 401) {
-				throw '账号或密码错误'
+				throw '登录失败：Komga 账号或密码错误（HTTP 401）'
 			}
 			if (res.status !== 200) {
-				throw `登录失败: ${res.status}`
+				if (res.status === 404) {
+					throw '登录失败：未找到 Komga 登录接口（HTTP 404），请检查自建服务器地址是否正确'
+				}
+				if (res.status >= 500) {
+					throw `登录失败：自建 Komga 服务器内部故障或网关不可达（HTTP ${res.status}）`
+				}
+				throw `登录失败：无法连接自建 Komga 服务器（HTTP ${res.status}），请检查服务器地址配置`
 			}
 			this.saveData('komga_auth', token)
 			this.saveData('komga_account_email', account)
@@ -136,7 +142,7 @@ class Komga extends ComicSource {
 					}
 				}
 				if (!Object.keys(feeds).length) {
-					throw '未找到可展示的数据，请确认已登录且服务器可用'
+					throw '尚未配置有效的自建漫画服务器地址或认证信息，或书库为空，请点击「配置服务器」完成设置'
 				}
 				return feeds
 			}
@@ -706,9 +712,14 @@ class Komga extends ComicSource {
 	}
 
 	ensureOk(res) {
-		if (!res) throw '请求失败'
-		if (res.status === 401 || res.status === 403) throw 'Login expired'
-		if (res.status < 200 || res.status >= 300) throw `请求失败: ${res.status}`
+		if (!res) throw '尚未配置有效的自建漫画服务器地址或认证信息，请点击「配置服务器」完成设置'
+		if (res.status === 401 || res.status === 403) {
+			if (this.loadData('komga_auth')) throw 'Login expired'
+			throw '尚未配置有效的自建漫画服务器地址或认证信息，请点击「配置服务器」完成设置'
+		}
+		if (res.status === 404) throw '目标漫画、章节或接口在自建 Komga 服务器上不存在（HTTP 404），请检查服务器地址设置'
+		if (res.status >= 500) throw `自建 Komga 服务器暂时故障或维护中（HTTP ${res.status}），请检查服务端运行状态`
+		if (res.status < 200 || res.status >= 300) throw `自建 Komga 服务器响应异常（HTTP ${res.status}），请检查服务器配置`
 	}
 
 	buildUrl(path, query) {

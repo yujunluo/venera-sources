@@ -2,7 +2,7 @@
 class Lanraragi extends ComicSource {
     name = "Lanraragi"
     key = "lanraragi"
-    version = "1.2.1"
+    version = "1.2.2"
     minAppVersion = "1.4.0"
     url = "https://yujunluo.github.io/venera-sources/lanraragi.js"
 
@@ -41,6 +41,20 @@ class Lanraragi extends ComicSource {
       logout: function() {
         this.deleteData("account");
       }
+    }
+
+    _formatHttpError(res) {
+        if (!res) return '尚未配置有效的自建漫画服务器地址或认证信息，请点击「配置服务器」完成设置'
+        if (res.status === 401 || res.status === 403) {
+            return '尚未配置有效的自建漫画服务器地址或认证信息（API Key 未填或无效，HTTP ' + res.status + '），请点击「配置服务器」完成设置'
+        }
+        if (res.status === 404) {
+            return '目标漫画档案或接口在自建 Lanraragi 服务器上不存在（HTTP 404），请检查服务器地址配置'
+        }
+        if (res.status >= 500) {
+            return '自建 Lanraragi 服务器暂时故障或网关不可达（HTTP ' + res.status + '），请检查服务端运行状态'
+        }
+        return '自建 Lanraragi 服务器响应异常（HTTP ' + res.status + '），请点击「配置服务器」检查设置'
     }
 
     _getStart(key, page) {
@@ -185,7 +199,7 @@ class Lanraragi extends ComicSource {
 
             const url = `${base}/api/search?${qp.join('&')}`
             const res = await Network.get(url, this.headers)
-            if (res.status !== 200) throw `Invalid status code: ${res.status}`
+            if (res.status !== 200) throw this._formatHttpError(res)
             const data = JSON.parse(res.body)
             const list = Array.isArray(data.data) ? data.data : []
 
@@ -215,7 +229,7 @@ class Lanraragi extends ComicSource {
         title: "Lanraragi",
         parts: [ { name: "ALL", type: "dynamic", loader: () => {
             const data = this.loadData('categories')
-            if (!Array.isArray(data) || data.length === 0) throw 'Please check your API settings or categories.'
+            if (!Array.isArray(data) || data.length === 0) throw '尚未配置有效的自建漫画服务器地址或认证信息，或服务器上暂无分类数据，请点击「配置服务器」完成设置'
             const items = []
             for (const cat of data) {
                 if (!cat) continue
@@ -245,7 +259,7 @@ class Lanraragi extends ComicSource {
 
             const url = `${base}/api/search?${qp.join('&')}`
             const res = await Network.get(url, this.headers)
-            if (res.status !== 200) throw `Invalid status code: ${res.status}`
+            if (res.status !== 200) throw this._formatHttpError(res)
             const data = JSON.parse(res.body)
             const list = Array.isArray(data.data) ? data.data : []
             const comics = list.map(item => {
@@ -315,7 +329,7 @@ class Lanraragi extends ComicSource {
 
             const url = `${base}/api/search?${qp.join('&')}`
             const res = await Network.get(url, this.headers)
-            if (res.status !== 200) throw `Invalid status code: ${res.status}`
+            if (res.status !== 200) throw this._formatHttpError(res)
             const data = JSON.parse(res.body)
             const list = Array.isArray(data.data) ? data.data : []
 
@@ -366,11 +380,11 @@ class Lanraragi extends ComicSource {
         addOrDelFavorite: async (comicId, folderId, isAdding, favoriteId) => {
             const hdrs = this.headers || {}
             if (!hdrs || Object.keys(hdrs).length === 0) {
-                throw 'API token required to modify favorites'
+                throw '需要配置认证信息：修改收藏夹需填写有效的 Lanraragi API Key，请点击「配置服务器」完成设置'
             }
 
             if (!folderId || String(folderId) === '-1') {
-                throw 'Invalid folder id'
+                throw '无效的收藏夹分类 ID'
             }
 
             const base = (this.baseUrl || '').replace(/\/$/, '')
@@ -384,7 +398,7 @@ class Lanraragi extends ComicSource {
                 res = await Network.delete(url, hdrs)
             }
 
-            if (res.status !== 200 && res.status !== 204) throw `Invalid status code: ${res.status}`
+            if (res.status !== 200 && res.status !== 204) throw this._formatHttpError(res)
             return 'ok'
         },
 
@@ -457,7 +471,7 @@ class Lanraragi extends ComicSource {
         loadInfo: async (id) => {
             const url = `${this.baseUrl}/api/archives/${id}/metadata`
             const res = await Network.get(url, this.headers)
-            if (res.status !== 200) throw `Invalid status code: ${res.status}`
+            if (res.status !== 200) throw this._formatHttpError(res)
             const data = JSON.parse(res.body)
             const cover = `${this.baseUrl}/api/archives/${id}/thumbnail`
                 let flatTags = data.tags ? data.tags.split(',').map(t=>t.trim()).filter(Boolean) : []
@@ -583,7 +597,7 @@ class Lanraragi extends ComicSource {
         loadThumbnails: async (id, next) => {
             const metaUrl = `${this.baseUrl}/api/archives/${id}/metadata`
             const res = await Network.get(metaUrl, this.headers)
-            if (res.status !== 200) throw `Invalid status code: ${res.status}`
+            if (res.status !== 200) throw this._formatHttpError(res)
             const data = JSON.parse(res.body)
             const pagecount = data.pagecount || 1
             const thumbnails = []
@@ -594,13 +608,13 @@ class Lanraragi extends ComicSource {
             // Only allow when API token (headers) is provided
             const hdrs = this.headers || {}
             if (!hdrs || Object.keys(hdrs).length === 0) {
-                throw 'API token required to submit rating'
+                throw '需要配置认证信息：提交评分需填写有效的 Lanraragi API Key，请点击「配置服务器」完成设置'
             }
 
             // Fetch current metadata to preserve other tags
             const metaUrl = `${this.baseUrl}/api/archives/${id}/metadata`
             const getRes = await Network.get(metaUrl, hdrs)
-            if (getRes.status !== 200) throw `Invalid status code: ${getRes.status}`
+            if (getRes.status !== 200) throw this._formatHttpError(getRes)
             let data = {}
             try { data = JSON.parse(getRes.body) } catch (_) { data = {} }
 
@@ -620,14 +634,14 @@ class Lanraragi extends ComicSource {
             const body = `tags=${encodeURIComponent(tagsStr)}`
             const putUrl = `${this.baseUrl}/api/archives/${id}/metadata`
             const putRes = await Network.put(putUrl, Object.assign({}, hdrs, { 'Content-Type': 'application/x-www-form-urlencoded' }), body)
-            if (putRes.status !== 200 && putRes.status !== 204) throw `Invalid status code: ${putRes.status}`
+            if (putRes.status !== 200 && putRes.status !== 204) throw this._formatHttpError(putRes)
             return 'ok'
         },
         loadEp: async (comicId, epId) => {
             const base = (this.baseUrl || '').replace(/\/$/, '')
             const url = `${base}/api/archives/${comicId}/files?force=false`
             const res = await Network.get(url, this.headers)
-            if (res.status !== 200) throw `Invalid status code: ${res.status}`
+            if (res.status !== 200) throw this._formatHttpError(res)
             const data = JSON.parse(res.body)
             const images = (data.pages || []).map(p => {
                 if (!p) return null

@@ -8,6 +8,44 @@
  * → 重新排序为 段3+段1+段2 → 每隔一个 7 字符块反转 → 将自定义字母表映射回
  * 标准 base64url → base64 解码 → UTF-8 JSON。
  */
+
+// [WorkBuddy] 统一中文状态码与拦截原因格式化
+function __wbHttpErr(resOrStatus, extraReason) {
+    const isObj = resOrStatus && typeof resOrStatus === "object";
+    const status = isObj ? Number(resOrStatus.status || 0) : Number(resOrStatus || 0);
+    const body = isObj && typeof resOrStatus.body === "string" ? resOrStatus.body : "";
+    const hdrs = (isObj && resOrStatus.headers) || {};
+    const cfMitigated = String(hdrs["cf-mitigated"] || hdrs["CF-Mitigated"] || "").toLowerCase();
+    const isCfChallenge = cfMitigated.indexOf("challenge") !== -1 ||
+        body.indexOf("challenge-platform") !== -1 ||
+        body.indexOf("cf-browser-verification") !== -1 ||
+        body.indexOf("Just a moment") !== -1 ||
+        body.indexOf("__cf_chl_") !== -1;
+    const suffix = extraReason ? "（" + String(extraReason).trim() + "）" : "";
+    if (status === 401) {
+        return "源站接口鉴权异常（HTTP 401，该站无需注册登录）：临时访问凭证可能已过期，请刷新重试" + suffix;
+    }
+    if (isCfChallenge && (status === 403 || status === 503)) {
+        return "触发网站 Cloudflare 人机验证拦截（并非需要登录账号）：请点击「完成人机验证」或切换代理节点后重试（HTTP " + status + "）" + suffix;
+    }
+    if (status === 403) {
+        return "访问被源站拒绝（HTTP 403）：可能是当前代理节点地区受限或触发防爬拦截，建议切换代理节点或分流" + suffix;
+    }
+    if (status === 404) {
+        return "目标漫画或章节在源站不存在或已被下架（HTTP 404）" + suffix;
+    }
+    if (status === 429) {
+        return "请求过于频繁或当前代理 IP 被源站临时限流（如共享节点被封禁），请切换代理节点 IP 或稍后再试（HTTP 429）" + suffix;
+    }
+    if (status >= 500) {
+        return "源站服务器暂时故障或维护中（HTTP " + status + "），并非软件问题，请稍后重试或切换分流" + suffix;
+    }
+    if (!status) {
+        return "网络连接失败：无法连接到源站服务器，请检查网络或代理设置" + suffix;
+    }
+    return "请求源站失败（HTTP " + status + "），请稍后重试或切换分流" + suffix;
+}
+
 const STD = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const CUSTOM = "_-9876543210abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const DECODE_PREFIX = "J7r";
@@ -90,7 +128,7 @@ function decodeBase64(str) {
         const enc4 = str.charAt(i + 3) ? chars.indexOf(str.charAt(i + 3)) : -1;
 
         if (enc1 < 0 || enc2 < 0) {
-            throw "Invalid base64 character";
+            throw "章节数据 Base64 解码失败：包含非法字符";
         }
 
         result += String.fromCharCode((enc1 << 2) | (enc2 >> 4));
@@ -116,7 +154,7 @@ class Goda extends ComicSource {
   // 源唯一标识
   key = "goda"
 
-  version = "1.2.5"
+  version = "1.2.6"
 
   minAppVersion = "1.4.0"
 
@@ -395,7 +433,7 @@ class Goda extends ComicSource {
     load: async (category, params, options, page) => {
       const res = await Network.get(`${this.baseUrl}${params}/page/${page}`, this.headers);
       if (res.status !== 200) {
-        throw `Invalid status code: ${res.status}`;
+        throw __wbHttpErr(res);
       }
       const document = new HtmlDocument(res.body);
       try {
@@ -414,7 +452,7 @@ class Goda extends ComicSource {
     load: async (keyword, options, page) => {
       const res = await Network.get(`${this.baseUrl}/s/${encodeURIComponent(keyword || "")}?page=${page}`, this.headers);
       if (res.status !== 200) {
-        throw `Invalid status code: ${res.status}`;
+        throw __wbHttpErr(res);
       }
       const document = new HtmlDocument(res.body);
       try {
@@ -445,7 +483,7 @@ class Goda extends ComicSource {
     loadInfo: async (id) => {
       const res = await Network.get(this.baseUrl + id, this.headers);
       if (res.status !== 200) {
-        throw `Invalid status code: ${res.status}`;
+        throw __wbHttpErr(res);
       }
       const document = new HtmlDocument(res.body);
 
@@ -500,7 +538,7 @@ class Goda extends ComicSource {
       } else {
         const jsonRes = await Network.get(`${this.apiUrl}/manga/get?mid=${mangaId}&mode=all&t=${Date.now()}`, this.headers);
         if (jsonRes.status !== 200) {
-          throw `Invalid status code: ${jsonRes.status}`;
+          throw __wbHttpErr(jsonRes);
         }
         try {
           const jsonData = JSON.parse(jsonRes.body);
@@ -585,7 +623,7 @@ class Goda extends ComicSource {
       const ids = epId.split("@");
       const res = await Network.get(`${this.apiUrl}/chapter/getinfo?m=${ids[0]}&c=${ids[1]}`, this.headers);
       if (res.status !== 200) {
-        throw `Invalid status code: ${res.status}`;
+        throw __wbHttpErr(res);
       }
       let jsonData;
       try {

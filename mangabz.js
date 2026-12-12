@@ -5,10 +5,48 @@
  * 图片接口按页校验，最多4请求并发；失败明确报错，不返回部分目录/正文。
  * 不执行远程脚本，不猜图，不修改账号权限。
  */
+
+// [WorkBuddy] 统一中文状态码与拦截原因格式化
+function __wbHttpErr(resOrStatus, extraReason) {
+    const isObj = resOrStatus && typeof resOrStatus === "object";
+    const status = isObj ? Number(resOrStatus.status || 0) : Number(resOrStatus || 0);
+    const body = isObj && typeof resOrStatus.body === "string" ? resOrStatus.body : "";
+    const hdrs = (isObj && resOrStatus.headers) || {};
+    const cfMitigated = String(hdrs["cf-mitigated"] || hdrs["CF-Mitigated"] || "").toLowerCase();
+    const isCfChallenge = cfMitigated.indexOf("challenge") !== -1 ||
+        body.indexOf("challenge-platform") !== -1 ||
+        body.indexOf("cf-browser-verification") !== -1 ||
+        body.indexOf("Just a moment") !== -1 ||
+        body.indexOf("__cf_chl_") !== -1;
+    const suffix = extraReason ? "（" + String(extraReason).trim() + "）" : "";
+    if (status === 401) {
+        return "源站接口鉴权异常（HTTP 401，该站无需注册登录）：临时访问凭证可能已过期，请刷新重试" + suffix;
+    }
+    if (isCfChallenge && (status === 403 || status === 503)) {
+        return "触发网站 Cloudflare 人机验证拦截（并非需要登录账号）：请点击「完成人机验证」或切换代理节点后重试（HTTP " + status + "）" + suffix;
+    }
+    if (status === 403) {
+        return "访问被源站拒绝（HTTP 403）：可能是当前代理节点地区受限或触发防爬拦截，建议切换代理节点或分流" + suffix;
+    }
+    if (status === 404) {
+        return "目标漫画或章节在源站不存在或已被下架（HTTP 404）" + suffix;
+    }
+    if (status === 429) {
+        return "请求过于频繁或当前代理 IP 被源站临时限流（如共享节点被封禁），请切换代理节点 IP 或稍后再试（HTTP 429）" + suffix;
+    }
+    if (status >= 500) {
+        return "源站服务器暂时故障或维护中（HTTP " + status + "），并非软件问题，请稍后重试或切换分流" + suffix;
+    }
+    if (!status) {
+        return "网络连接失败：无法连接到源站服务器，请检查网络或代理设置" + suffix;
+    }
+    return "请求源站失败（HTTP " + status + "），请稍后重试或切换分流" + suffix;
+}
+
 class Mangabz extends ComicSource {
     name = "Mangabz";
     key = "mangabz";
-    version = "1.0.0";
+    version = "1.0.1";
     minAppVersion = "1.6.3";
     url = "https://yujunluo.github.io/venera-sources/mangabz.js";
     HOST = "https://www.mangabz.com";
@@ -21,8 +59,7 @@ class Mangabz extends ComicSource {
     }
     async get(path, referer, ajax) {
         const response = await Network.get(this.HOST + path, this.headers(referer, ajax));
-        if (response.status === 401 || response.status === 403) throw new Error("原站拒绝访问，请检查网络或在原站完成验证（HTTP " + response.status + "）");
-        if (response.status !== 200) throw new Error("原站请求失败：HTTP " + response.status);
+        if (response.status !== 200) throw new Error(__wbHttpErr(response));
         if (typeof response.body !== "string" || !response.body.trim()) throw new Error("原站返回空响应，请重试");
         return response.body;
     }
@@ -239,7 +276,7 @@ class Mangabz extends ComicSource {
     }
     variable(code, name) {
         const match = new RegExp("\\bvar\\s+" + name + "\\s*=\\s*").exec(code);
-        if (!match) throw new Error("阅读页缺少 " + name + "，可能需要原站登录或验证");
+        if (!match) throw new Error("阅读页缺少 " + name + "，可能触发了源站防爬验证或该章节受限（该站无需登录账号）");
         const start = match.index + match[0].length;
         if (code[start] === "'" || code[start] === '"') return this.quoted(code, start).value;
         const number = /^\d+/.exec(code.substring(start));

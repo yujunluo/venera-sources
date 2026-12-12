@@ -1,3 +1,40 @@
+// [WorkBuddy] 统一中文状态码与拦截原因格式化
+function __wbHttpErr(resOrStatus, extraReason) {
+    const isObj = resOrStatus && typeof resOrStatus === "object";
+    const status = isObj ? Number(resOrStatus.status || 0) : Number(resOrStatus || 0);
+    const body = isObj && typeof resOrStatus.body === "string" ? resOrStatus.body : "";
+    const hdrs = (isObj && resOrStatus.headers) || {};
+    const cfMitigated = String(hdrs["cf-mitigated"] || hdrs["CF-Mitigated"] || "").toLowerCase();
+    const isCfChallenge = cfMitigated.indexOf("challenge") !== -1 ||
+        body.indexOf("challenge-platform") !== -1 ||
+        body.indexOf("cf-browser-verification") !== -1 ||
+        body.indexOf("Just a moment") !== -1 ||
+        body.indexOf("__cf_chl_") !== -1;
+    const suffix = extraReason ? "（" + String(extraReason).trim() + "）" : "";
+    if (status === 401) {
+        return "需要登录账号：该内容或功能需登录源站账号后才能访问（HTTP 401）" + suffix;
+    }
+    if (isCfChallenge && (status === 403 || status === 503)) {
+        return "触发网站 Cloudflare 人机验证拦截（并非需要登录账号）：请点击「完成人机验证」或切换代理节点后重试（HTTP " + status + "）" + suffix;
+    }
+    if (status === 403) {
+        return "访问被源站拒绝（HTTP 403）：可能是当前代理节点地区受限或触发防爬拦截，建议切换代理节点或分流" + suffix;
+    }
+    if (status === 404) {
+        return "目标漫画或章节在源站不存在或已被下架（HTTP 404）" + suffix;
+    }
+    if (status === 429) {
+        return "请求过于频繁或当前代理 IP 被源站临时限流（如共享节点被封禁），请切换代理节点 IP 或稍后再试（HTTP 429）" + suffix;
+    }
+    if (status >= 500) {
+        return "源站服务器暂时故障或维护中（HTTP " + status + "），并非软件问题，请稍后重试或切换分流" + suffix;
+    }
+    if (!status) {
+        return "网络连接失败：无法连接到源站服务器，请检查网络或代理设置" + suffix;
+    }
+    return "请求源站失败（HTTP " + status + "），请稍后重试或切换分流" + suffix;
+}
+
 class Nhentai extends ComicSource {
     // Note: The fields which are marked as [Optional] should be removed if not used
 
@@ -7,7 +44,7 @@ class Nhentai extends ComicSource {
     // unique id of the source
     key = "nhentai"
 
-    version = "1.1.0"
+    version = "1.1.1"
 
     minAppVersion = "1.0.0"
 
@@ -233,7 +270,7 @@ class Nhentai extends ComicSource {
         let res = await Network.get(url, this.getApiBaseHeaders());
 
         if (res.status !== 200) {
-            throw "Invalid Status Code: " + res.status
+            throw __wbHttpErr(res);
         }
         return this.parseComicListFromApi(JSON.parse(res.body));
     }
@@ -356,16 +393,13 @@ class Nhentai extends ComicSource {
 
     buildApiError(res, fallbackMessage) {
         if (res.status === 401) {
-            return "Authentication required. Please login again or provide API Key in source settings."
+            return "需要登录账号：请在漫画源设置中登录 nhentai 账号或配置有效的 API Key（HTTP 401）"
         }
         if (res.status === 429) {
-            return "Rate limited by nhentai API. Please wait a minute and retry."
+            return "请求过于频繁或当前代理 IP 被 nhentai 临时限流（HTTP 429），请切换代理节点 IP 或稍后再试"
         }
         let detail = this.parseApiError(res)
-        if (detail) {
-            return `${fallbackMessage}: ${detail} (HTTP ${res.status})`
-        }
-        return `${fallbackMessage} (HTTP ${res.status})`
+        return __wbHttpErr(res, detail ? (fallbackMessage + "：" + detail) : fallbackMessage)
     }
 
     async sendAuthRequest(method, url, data = null) {
@@ -382,7 +416,7 @@ class Nhentai extends ComicSource {
                 case "PATCH":
                     return Network.patch(url, headers, data)
                 default:
-                    throw `Unsupported method: ${method}`
+                    throw `不支持的请求方式：${method}`
             }
         }
 
@@ -495,7 +529,7 @@ class Nhentai extends ComicSource {
                             this.getApiBaseHeaders()
                         );
                         if (res.status !== 200) {
-                            throw "Invalid Status Code: " + res.status;
+                            throw __wbHttpErr(res);
                         }
                         popular = JSON.parse(res.body);
                         this.popularCache = popular;
@@ -586,7 +620,7 @@ class Nhentai extends ComicSource {
                     `${this.apiBaseUrl}/search?query=*&sort=${sort}&page=${page || 1}`
                 );
                 if(res.status !== 200){
-                    throw "Invalid Status Code: " + res.status;
+                    throw __wbHttpErr(res);
                 }
                 let data = JSON.parse(res.body);
                 return {
@@ -727,7 +761,7 @@ class Nhentai extends ComicSource {
             let url = `${this.apiBaseUrl}/search?query=${encodeURIComponent(keyword)}&page=${page}&sort=${sort}`
             let res = await Network.get(url, this.getApiBaseHeaders());
             if(res.status !== 200) {
-                throw "Invalid Status Code: " + res.status
+                throw __wbHttpErr(res);
             }
             return this.parseComicListFromApi(JSON.parse(res.body))
         },
@@ -771,7 +805,7 @@ class Nhentai extends ComicSource {
             if (res.status === 200) {
                 return true
             }
-            throw this.buildApiError(res, "Failed to update online favorites")
+            throw this.buildApiError(res, "更新在线收藏夹失败")
         },
         /**
          * load comics in a folder
@@ -785,7 +819,7 @@ class Nhentai extends ComicSource {
             if (apiRes.status === 200) {
                 return this.parseComicListFromApi(JSON.parse(apiRes.body))
             }
-            throw this.buildApiError(apiRes, "Failed to load online favorites")
+            throw this.buildApiError(apiRes, "加载在线收藏夹失败")
         }
     }
 
@@ -881,7 +915,7 @@ class Nhentai extends ComicSource {
 
             let res = await Network.get(`${this.baseUrl}/g/${id}/`, {})
             if(res.status !== 200) {
-                throw "Invalid Status Code: " + res.status
+                throw __wbHttpErr(res);
             }
             let document = new HtmlDocument(res.body)
             let coverEl = document.querySelector("div#cover > a > img")
@@ -969,7 +1003,7 @@ class Nhentai extends ComicSource {
                     return { images: images }
                 }
             } else {
-                throw "Invalid Status Code: " + apiRes.status
+                throw __wbHttpErr(apiRes);
             }
         },
         /**
@@ -987,7 +1021,7 @@ class Nhentai extends ComicSource {
                 `${this.apiBaseUrl}/galleries/${comicId}/comments`,
             )
             if(res.status !== 200) {
-                throw "Invalid Status Code: " + res.status
+                throw __wbHttpErr(res);
             }
             let data = JSON.parse(res.body)
             let comments = (data.result || []).map(c => {
@@ -1014,7 +1048,7 @@ class Nhentai extends ComicSource {
          * @returns {Promise<any>}
          */
         sendComment: async (comicId, subId, content, replyTo) => {
-            throw "Not implemented"
+            throw "当前漫画源暂未支持该功能"
         },
         // {string?} - regex string, used to identify comic id from user input
         idMatch: "^(\\d+|nh\\d+|nhentai\\d+)$",

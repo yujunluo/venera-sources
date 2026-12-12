@@ -1,3 +1,40 @@
+// [WorkBuddy] 统一中文状态码与拦截原因格式化
+function __wbHttpErr(resOrStatus, extraReason) {
+    const isObj = resOrStatus && typeof resOrStatus === "object";
+    const status = isObj ? Number(resOrStatus.status || 0) : Number(resOrStatus || 0);
+    const body = isObj && typeof resOrStatus.body === "string" ? resOrStatus.body : "";
+    const hdrs = (isObj && resOrStatus.headers) || {};
+    const cfMitigated = String(hdrs["cf-mitigated"] || hdrs["CF-Mitigated"] || "").toLowerCase();
+    const isCfChallenge = cfMitigated.indexOf("challenge") !== -1 ||
+        body.indexOf("challenge-platform") !== -1 ||
+        body.indexOf("cf-browser-verification") !== -1 ||
+        body.indexOf("Just a moment") !== -1 ||
+        body.indexOf("__cf_chl_") !== -1;
+    const suffix = extraReason ? "（" + String(extraReason).trim() + "）" : "";
+    if (status === 401) {
+        return "需要登录账号：该内容或功能需登录源站账号后才能访问（HTTP 401）" + suffix;
+    }
+    if (isCfChallenge && (status === 403 || status === 503)) {
+        return "触发网站 Cloudflare 人机验证拦截（并非需要登录账号）：请点击「完成人机验证」或切换代理节点后重试（HTTP " + status + "）" + suffix;
+    }
+    if (status === 403) {
+        return "访问被源站拒绝（HTTP 403）：可能是当前代理节点地区受限或触发防爬拦截，建议切换代理节点或分流" + suffix;
+    }
+    if (status === 404) {
+        return "目标漫画或章节在源站不存在或已被下架（HTTP 404）" + suffix;
+    }
+    if (status === 429) {
+        return "请求过于频繁或当前代理 IP 被源站临时限流（如共享节点被封禁），请切换代理节点 IP 或稍后再试（HTTP 429）" + suffix;
+    }
+    if (status >= 500) {
+        return "源站服务器暂时故障或维护中（HTTP " + status + "），并非软件问题，请稍后重试或切换分流" + suffix;
+    }
+    if (!status) {
+        return "网络连接失败：无法连接到源站服务器，请检查网络或代理设置" + suffix;
+    }
+    return "请求源站失败（HTTP " + status + "），请稍后重试或切换分流" + suffix;
+}
+
 class Ehentai extends ComicSource {
     // Note: The fields which are marked as [Optional] should be removed if not used
 
@@ -7,7 +44,7 @@ class Ehentai extends ComicSource {
     // unique id of the source
     key = "ehentai"
 
-    version = "1.2.1"
+    version = "1.2.2"
 
     minAppVersion = "1.5.3"
 
@@ -217,7 +254,7 @@ class Ehentai extends ComicSource {
         cookies.filter((item) => item.name !== 'igneous')
         Network.deleteCookies('https://exhentai.org')
         Network.setCookies('https://exhentai.org', cookies)
-        throw `You may not have permission to access this page. Please check your network or try to login again.`
+        throw "访问权限不足：当前账号无权访问该页面（如里站 ExHentai 权限未开通或 Cookie 已失效），请检查代理网络或重新登录账号"
     }
 
     /**
@@ -242,19 +279,19 @@ class Ehentai extends ComicSource {
             throw e
         }
         if (res.status !== 200) {
-            throw `Invalid status code: ${res.status}`
+            throw __wbHttpErr(res)
         }
         if(res.body.trim().length === 0) {
             await this.onLoadFailed()
         }
         if(res.body[0] !== '<') {
             if(res.body.includes("IP")) {
-                throw "Your IP address has been banned"
+                throw "请求过于频繁或当前代理 IP 被 E-Hentai 临时封禁（常见于共享代理节点），请切换其他代理节点 IP 后重试"
             }
-            throw "Failed to load page"
+            throw "页面加载失败：源站返回了非网页响应内容，请检查代理节点或分流设置"
         }
         if (res.body.includes("This IP address has been") && res.body.includes("banned")) {
-            throw "Your IP address has been banned"
+            throw "请求过于频繁或当前代理 IP 被 E-Hentai 临时封禁（常见于共享代理节点），请切换其他代理节点 IP 后重试"
         }
         let document = new HtmlDocument(res.body);
         let galleries = [];
@@ -606,7 +643,7 @@ class Ehentai extends ComicSource {
                     `favcat=${folderId}&favnote=&apply=Add+to+Favorites&update=1`
                 );
                 if (res.status !== 200 || res.body.length === 0 || res.body[0] !== "<") {
-                    throw "Failed to add favorite"
+                    throw "添加在线收藏失败：请确认已登录 E-Hentai 账号且登录凭证未失效"
                 }
                 return "ok"
             } else {
@@ -618,7 +655,7 @@ class Ehentai extends ComicSource {
                     `favcat=favdel&favnote=&apply=Apply+Changes&update=1`
                 );
                 if (res.status !== 200 || res.body.length === 0 || res.body[0] !== "<") {
-                    throw "Failed to delete favorite"
+                    throw "取消在线收藏失败：请确认已登录 E-Hentai 账号且登录凭证未失效"
                 }
                 return "ok"
             }
@@ -636,7 +673,7 @@ class Ehentai extends ComicSource {
             } catch (_) {}
             let res = await Network.get(`${this.baseUrl}/favorites.php`, {});
             if (res.status !== 200) {
-                throw `Invalid status code: ${res.status}`
+                throw __wbHttpErr(res)
             }
             let document = new HtmlDocument(res.body);
             let folders = new Map();
@@ -690,10 +727,10 @@ class Ehentai extends ComicSource {
                 'cookie': 'nw=1'
             });
             if (res.status !== 200) {
-                throw `Invalid status code: ${res.status}`
+                throw __wbHttpErr(res)
             }
             if(res.body.trim().length === 0) {
-                throw `Exception: empty data\nYou may not have permission to access this page.`
+                throw "源站返回空数据：可能无权访问该画廊（如 ExHentai Cookie 失效）或该画廊已被下架"
             }
             let document = new HtmlDocument(res.body);
 
@@ -831,7 +868,7 @@ class Ehentai extends ComicSource {
                 'cookie': 'nw=1'
             });
             if(res.status !== 200) {
-                throw `Invalid status code: ${res.status}`
+                throw __wbHttpErr(res)
             }
             let document = new HtmlDocument(res.body);
             /**
@@ -912,7 +949,7 @@ class Ehentai extends ComicSource {
                 'apiuid': this.uid,
             })
             if(res.status !== 200) {
-                throw `Invalid status code: ${res.status}`
+                throw __wbHttpErr(res)
             }
             return 'ok'
         },
@@ -941,7 +978,7 @@ class Ehentai extends ComicSource {
                     'imageKeys': JSON.parse(imageList).map((e) => e["k"])
                 }
             }
-            throw "Failed to get key"
+            throw "获取画廊图片密钥（showkey）失败，请刷新重试或切换代理节点"
         },
         /**
          * load images of a chapter
@@ -1107,7 +1144,7 @@ class Ehentai extends ComicSource {
                 'cookie': 'nw=1'
             });
             if(res.status !== 200) {
-                throw `Invalid status code: ${res.status}`
+                throw __wbHttpErr(res)
             }
             let document = new HtmlDocument(res.body)
             let result = this.comic.parseComments(document)
@@ -1128,7 +1165,7 @@ class Ehentai extends ComicSource {
                 'referer': comicId,
             }, `commenttext_new=${encodeURIComponent(content)}`)
             if(res.status >= 400) {
-                throw `Invalid status code: ${res.status}`
+                throw __wbHttpErr(res)
             }
             let document = new HtmlDocument(res.body)
             if(document.querySelector('p.br')) {
@@ -1147,7 +1184,7 @@ class Ehentai extends ComicSource {
          */
         voteComment: async (id, subId, commentId, isUp, isCancel) => {
             if(this.apikey == null || this.uid == null) {
-                throw "Login required"
+                throw "需要登录账号：该功能需登录 E-Hentai 账号后才能使用"
             }
 
             let res = await Network.post(this.apiUrl, {
@@ -1178,7 +1215,7 @@ class Ehentai extends ComicSource {
                 let token = urlParseResult.token
                 let res = await Network.get(`${this.baseUrl}/archiver.php?gid=${gid}&token=${token}`, {})
                 if(res.status !== 200) {
-                    throw `Invalid status code: ${res.status}`
+                    throw __wbHttpErr(res)
                 }
                 let document = new HtmlDocument(res.body)
                 let body = document.querySelector("div#db")
@@ -1274,7 +1311,7 @@ class Ehentai extends ComicSource {
                     }, `hathdl_xres=${resolution}`)
                     
                     if (hathRes.status !== 200) {
-                        throw `Failed to send H@H download command: ${hathRes.status}`
+                        throw __wbHttpErr(hathRes, "发送 H@H 远程下载指令失败")
                     }
                     
                     // Parse response for any error messages
@@ -1286,11 +1323,11 @@ class Ehentai extends ComicSource {
                         hathDocument.dispose()
                         
                         if (errorMessage.includes("H@H client")) {
-                            throw "You need an H@H client associated with your account to use this feature"
+                            throw "当前账号尚未关联 H@H 客户端，无法使用远程下载功能"
                         } else if (errorMessage.includes("offline")) {
-                            throw "Your H@H client appears to be offline. Please start it and try again"
+                            throw "您的 H@H 客户端当前处于离线状态，请启动客户端后重试"
                         } else if (errorMessage.includes("resolution")) {
-                            throw "This gallery cannot be downloaded at the selected resolution"
+                            throw "该画廊不支持以所选分辨率进行下载"
                         } else {
                             throw errorMessage
                         }
@@ -1329,19 +1366,19 @@ class Ehentai extends ComicSource {
                         data = "dltype=res&dlcheck=Download+Resample+Archive";
                         break;
                     default:
-                        throw "Invalid archive type";
+                        throw "无效的归档下载类型";
                 }
                 
                 let res = await Network.post(`${this.baseUrl}/archiver.php?gid=${gid}&token=${token}`, {
                     "Content-Type": "application/x-www-form-urlencoded",
                 }, data)
                 if (res.status !== 200) {
-                    throw `Invalid status code: ${res.status}`
+                    throw __wbHttpErr(res)
                 }
                 let document = new HtmlDocument(res.body)
                 let link = document.querySelector("a")?.attributes["href"]
                 if(!link) {
-                    throw "Failed to get download link"
+                    throw "获取归档下载链接失败：请检查账号 GP/Hath 余额或下载配额"
                 }
                 let res2 = await Network.get(link, {
                     'http_client': 'dart:io' // The server is uncomfortable with the default client
@@ -1361,7 +1398,7 @@ class Ehentai extends ComicSource {
                     'http_client': 'dart:io',
                 }, null)
                 if(test.status === 410) {
-                    throw "IP quota exhausted."
+                    throw "当前代理 IP 的归档下载配额已耗尽，请切换代理节点 IP 后重试"
                 }
                 return resultLink
             },

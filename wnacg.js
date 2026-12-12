@@ -1,3 +1,40 @@
+// [WorkBuddy] 统一中文状态码与拦截原因格式化
+function __wbHttpErr(resOrStatus, extraReason) {
+    const isObj = resOrStatus && typeof resOrStatus === "object";
+    const status = isObj ? Number(resOrStatus.status || 0) : Number(resOrStatus || 0);
+    const body = isObj && typeof resOrStatus.body === "string" ? resOrStatus.body : "";
+    const hdrs = (isObj && resOrStatus.headers) || {};
+    const cfMitigated = String(hdrs["cf-mitigated"] || hdrs["CF-Mitigated"] || "").toLowerCase();
+    const isCfChallenge = cfMitigated.indexOf("challenge") !== -1 ||
+        body.indexOf("challenge-platform") !== -1 ||
+        body.indexOf("cf-browser-verification") !== -1 ||
+        body.indexOf("Just a moment") !== -1 ||
+        body.indexOf("__cf_chl_") !== -1;
+    const suffix = extraReason ? "（" + String(extraReason).trim() + "）" : "";
+    if (status === 401) {
+        return "需要登录账号：该内容或功能需登录源站账号后才能访问（HTTP 401）" + suffix;
+    }
+    if (isCfChallenge && (status === 403 || status === 503)) {
+        return "触发网站 Cloudflare 人机验证拦截（并非需要登录账号）：请点击「完成人机验证」或切换代理节点后重试（HTTP " + status + "）" + suffix;
+    }
+    if (status === 403) {
+        return "访问被源站拒绝（HTTP 403）：可能是当前代理节点地区受限或触发防爬拦截，建议切换代理节点或分流" + suffix;
+    }
+    if (status === 404) {
+        return "目标漫画或章节在源站不存在或已被下架（HTTP 404）" + suffix;
+    }
+    if (status === 429) {
+        return "请求过于频繁或当前代理 IP 被源站临时限流（如共享节点被封禁），请切换代理节点 IP 或稍后再试（HTTP 429）" + suffix;
+    }
+    if (status >= 500) {
+        return "源站服务器暂时故障或维护中（HTTP " + status + "），并非软件问题，请稍后重试或切换分流" + suffix;
+    }
+    if (!status) {
+        return "网络连接失败：无法连接到源站服务器，请检查网络或代理设置" + suffix;
+    }
+    return "请求源站失败（HTTP " + status + "），请稍后重试或切换分流" + suffix;
+}
+
 class Wnacg extends ComicSource {
     // Note: The fields which are marked as [Optional] should be removed if not used
 
@@ -7,7 +44,7 @@ class Wnacg extends ComicSource {
     // unique id of the source
     key = "wnacg"
 
-    version = "1.0.8"
+    version = "1.0.9"
 
     minAppVersion = "1.0.0"
 
@@ -25,14 +62,14 @@ class Wnacg extends ComicSource {
             // 选择自定义域名
             let domain0 = this.loadSetting('domain0')
             if (!domain0 || domain0.trim() === '') {
-                throw 'Custom domain is not set'
+                throw '尚未设置自定义域名：请在绅士漫画源设置中填写自定义域名或切换预设分流域名'
             }
             return `https://${domain0.trim()}`
         } else {
             // 选择获取的域名 (Domain 1-3)
             let index = selection - 1
             if (index >= Wnacg.domains.length) {
-                throw 'Selected domain is unavailable'
+                throw '当前所选分流域名不可用：请在绅士漫画源设置中点击刷新域名列表或切换其他分流'
             }
             return `https://${Wnacg.domains[index]}`
         }
@@ -59,13 +96,13 @@ class Wnacg extends ComicSource {
                 `login_name=${encodeURIComponent(account)}&login_pass=${encodeURIComponent(pwd)}`
             )
             if (res.status !== 200) {
-                throw 'Login failed'
+                throw __wbHttpErr(res, '登录失败')
             }
             let json = JSON.parse(res.body)
             if (json['html'].includes('登錄成功')) {
                 return 'ok'
             }
-            throw 'Login failed'
+            throw '登录失败：绅士漫画账号或密码错误'
         },
 
         /**
@@ -218,13 +255,13 @@ class Wnacg extends ComicSource {
             load: async (page) => {
                 let res = await Network.get(this.baseUrl, {})
                 if (res.status !== 200) {
-                    throw `Invalid Status Code ${res.status}`
+                    throw __wbHttpErr(res)
                 }
                 let document = new HtmlDocument(res.body)
                 let titleBlocks = document.querySelectorAll("div.title_sort");
                 let comicBlocks = document.querySelectorAll("div.bodywrap");
                 if (titleBlocks.length !== comicBlocks.length) {
-                    throw "Invalid Page"
+                    throw "请求的页码无效或已超出范围"
                 }
                 let result = []
                 for (let i = 0; i < titleBlocks.length; i++) {
@@ -424,7 +461,7 @@ class Wnacg extends ComicSource {
 
             let res = await Network.get(url, {})
             if (res.status !== 200) {
-                throw `Invalid Status Code ${res.status}`
+                throw __wbHttpErr(res)
             }
             let document = new HtmlDocument(res.body)
             let comicElements = document.querySelectorAll("div.grid div.gallary_wrap > ul.cc > li")
@@ -454,7 +491,7 @@ class Wnacg extends ComicSource {
 
                 let res = await Network.get(url, {})
                 if (res.status !== 200) {
-                    throw `Invalid Status Code ${res.status}`
+                    throw __wbHttpErr(res)
                 }
 
                 let document = new HtmlDocument(res.body)
@@ -495,7 +532,7 @@ class Wnacg extends ComicSource {
             }
             let res = await Network.get(url, {})
             if (res.status !== 200) {
-                throw `Invalid Status Code ${res.status}`
+                throw __wbHttpErr(res)
             }
             let document = new HtmlDocument(res.body)
             let comicElements = document.querySelectorAll("div.grid div.gallary_wrap > ul.cc > li")
@@ -532,14 +569,14 @@ class Wnacg extends ComicSource {
             if (!isAdding) {
                 let res = await Network.get(`${this.baseUrl}/users-fav_del-id-${favoriteId}.html?ajax=true&_t=${randomDouble(0, 1)}`, {})
                 if (res.status !== 200) {
-                    throw 'Delete failed'
+                    throw __wbHttpErr(res, '取消收藏失败')
                 }
             } else {
                 let res = await Network.post(`${this.baseUrl}/users-save_fav-id-${comicId}.html`, {
                     'content-type': 'application/x-www-form-urlencoded'
                 }, `favc_id=${folderId}`)
                 if (res.status !== 200) {
-                    throw 'Delete failed'
+                    throw __wbHttpErr(res, '添加收藏失败')
                 }
             }
             return 'ok'
@@ -554,7 +591,7 @@ class Wnacg extends ComicSource {
         loadFolders: async (comicId) => {
             let res = await Network.get(`${this.baseUrl}/users-addfav-id-210814.html`, {})
             if (res.status !== 200) {
-                throw 'Load failed'
+                throw __wbHttpErr(res, '加载收藏夹目录失败')
             }
             let document = new HtmlDocument(res.body)
             let data = {}
@@ -577,7 +614,7 @@ class Wnacg extends ComicSource {
                 'content-type': 'application/x-www-form-urlencoded'
             }, `favc_name=${encodeURIComponent(name)}`)
             if (res.status !== 200) {
-                throw 'Add failed'
+                throw __wbHttpErr(res, '新建收藏夹失败')
             }
             return 'ok'
         },
@@ -589,7 +626,7 @@ class Wnacg extends ComicSource {
         deleteFolder: async (folderId) => {
             let res = await Network.get(`${this.baseUrl}/users-favclass_del-id-${folderId}.html?ajax=true&_t=${randomDouble()}`, {})
             if (res.status !== 200) {
-                throw 'Delete failed'
+                throw __wbHttpErr(res, '删除收藏夹失败')
             }
             return 'ok'
         },
@@ -604,7 +641,7 @@ class Wnacg extends ComicSource {
             let url = `${this.baseUrl}/users-users_fav-page-${page}-c-${folder}.html.html`
             let res = await Network.get(url, {})
             if (res.status !== 200) {
-                throw `Invalid Status Code ${res.status}`
+                throw __wbHttpErr(res)
             }
             let document = new HtmlDocument(res.body)
             let comicBlocks = document.querySelectorAll("div.asTB")
@@ -649,7 +686,7 @@ class Wnacg extends ComicSource {
             // Force a stable chapter order/layout instead of using the website's saved preference.
             let res = await Network.get(`${this.baseUrl}/photos-index-page-1-aid-${id}.html?order=asc&mode=list`, {})
             if (res.status !== 200) {
-                throw `Invalid Status Code ${res.status}`
+                throw __wbHttpErr(res)
             }
             let document = new HtmlDocument(res.body)
             let title = document.querySelector("div.userwrap > h2").text
@@ -689,14 +726,14 @@ class Wnacg extends ComicSource {
                         document = null
                         let chapterRes = await Network.get(`${this.baseUrl}/photos-index-page-${page}-aid-${id}.html?order=asc&mode=list`, {})
                         if (chapterRes.status !== 200) {
-                            throw `Invalid Status Code ${chapterRes.status}`
+                            throw __wbHttpErr(chapterRes)
                         }
                         document = new HtmlDocument(chapterRes.body)
                     }
                 } finally {
                     if (document) document.dispose()
                 }
-                if (chapters.size === 0) throw 'Invalid chapter directory'
+                if (chapters.size === 0) throw '未解析到章节目录：源站页面结构可能变化或当前分流域名异常'
             } else {
                 document.dispose()
             }
@@ -721,7 +758,7 @@ class Wnacg extends ComicSource {
             next = next || '1'
             let res = await Network.get(`${this.baseUrl}/photos-index-page-${next}-aid-${id}.html`, {});
             if (res.status !== 200) {
-                throw `Invalid Status Code ${res.status}`
+                throw __wbHttpErr(res)
             }
             let document = new HtmlDocument(res.body)
             if (document.querySelector("#sr_pub")) {
@@ -754,7 +791,7 @@ class Wnacg extends ComicSource {
             const targetAid = (epId && epId !== "0") ? epId : comicId;
             let res = await Network.get(`${this.baseUrl}/photos-gallery-aid-${targetAid}.html`, {})
             if (res.status !== 200) {
-                throw `Invalid Status Code ${res.status}`
+                throw __wbHttpErr(res)
             }
             const regex = RegExp(String.raw`//[^"]+/[^"]+\.[^"]+`, 'g');
             const matches = Array.from(res.body.matchAll(regex));
