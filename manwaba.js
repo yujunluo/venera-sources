@@ -8,15 +8,16 @@ class ManWaBa extends ComicSource {
   // unique id of the source
   key = "manwaba";
 
-  version = "1.2.0";
+  version = "1.2.1";
 
   minAppVersion = "1.4.0";
 
   // update url
   url = "https://yujunluo.github.io/venera-sources/manwaba.js";
 
-  // mwuu.cc 现在 301 到 manwauu.cc，直接用新域名，省一次跳转
-  api = "https://manwauu.cc/api";
+  // mwuu.cc -> manwauu.cc -> www.manwacs.cc（避免 POST 遇 301 被转为 GET 触发 405）
+  baseHost = "https://www.manwacs.cc";
+  api = "https://www.manwacs.cc/api";
 
   init() {
     /**
@@ -38,7 +39,15 @@ class ManWaBa extends ComicSource {
           .join("&");
         url += `${url.includes("?") ? "&" : "?"}${params_str}`;
       }
-      let res = await Network.sendRequest(method, url, headers, payload);
+      const reqHeaders = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+        "Referer": `${this.baseHost}/`,
+        ...(headers || {}),
+      };
+      if (method.toUpperCase() === "POST" && !reqHeaders["Content-Type"] && !reqHeaders["content-type"]) {
+        reqHeaders["Content-Type"] = "application/json";
+      }
+      let res = await Network.sendRequest(method, url, reqHeaders, payload);
       if (res.status !== 200) {
         throw `Invalid status code: ${res.status}, body: ${res.body}`;
       }
@@ -233,6 +242,8 @@ class ManWaBa extends ComicSource {
           status: parseInt(options[0] == "2" ? -1 : options[0]),
           day: parseInt(options[1]),
           tag: param,
+          level: 0,
+          areaId: 0,
         },
         video: {
           year: 0,
@@ -373,8 +384,8 @@ class ManWaBa extends ComicSource {
         subTitle: data.author.toString(),
         cover: data.cover,
         tags: {
-          类型: data.tags.split(","),
-          状态: data.status == 0 ? "连载中" : "已完结",
+          类型: data.tags ? data.tags.split(",").filter(Boolean) : [],
+          状态: [data.status == 0 ? "连载中" : "已完结"],
         },
         chapters,
         description: data.intro,
@@ -421,7 +432,32 @@ class ManWaBa extends ComicSource {
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-          "Referer": "https://manwauu.cc/",
+          "Referer": `${this.baseHost}/`,
+        },
+        onResponse: function (buffer) {
+          const bytes = new Uint8Array(buffer);
+          if (bytes.length < 32) return buffer;
+          const isImage =
+            (bytes[0] === 0xff && bytes[1] === 0xd8) ||
+            (bytes[0] === 0x89 && bytes[1] === 0x50) ||
+            (bytes[0] === 0x47 && bytes[1] === 0x49) ||
+            (bytes[0] === 0x52 && bytes[1] === 0x49);
+          if (isImage) return buffer;
+          const key = Convert.encodeUtf8(AES_KEY).slice(0, 32);
+          const iv = buffer.slice(0, 16);
+          const cipher = buffer.slice(16);
+          return Convert.decryptAesCbc(cipher, key, iv);
+        },
+      };
+    },
+    onThumbnailLoad: (url) => {
+      const AES_KEY = "0B6666A0-BB59-1381-B746-a0E4C9AC";
+      return {
+        url: url,
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+          "Referer": `${this.baseHost}/`,
         },
         onResponse: function (buffer) {
           const bytes = new Uint8Array(buffer);

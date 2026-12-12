@@ -8,7 +8,7 @@ class MangaDex extends ComicSource {
     // unique id of the source
     key = "manga_dex"
 
-    version = "1.2.1"
+    version = "1.2.2"
 
     minAppVersion = "1.6.0"
 
@@ -57,7 +57,7 @@ class MangaDex extends ComicSource {
             }
             let cover = data['relationships'].find((e) => e['type'] === 'cover_art')?.['attributes']['fileName']
             if (cover) {
-                cover = `https://mangadex.org/covers/${id}/${cover}.256.jpg`
+                cover = `https://uploads.mangadex.org/covers/${id}/${cover}.256.jpg`
             } else {
                 cover = ""
             }
@@ -727,6 +727,7 @@ class MangaDex extends ComicSource {
         },
         onImageLoad: (url) => {
             let headers = {
+                'User-Agent': 'Venera/1.16.3 (ComicSource; MangaDex)',
                 'Referer': 'https://mangadex.org/',
                 'Origin': 'https://mangadex.org',
             }
@@ -742,6 +743,15 @@ class MangaDex extends ComicSource {
                 return config
             }
             return makeConfig(url, {[url]: true})
+        },
+        onThumbnailLoad: (url) => {
+            return {
+                url: url ? String(url).replace('https://mangadex.org/covers/', 'https://uploads.mangadex.org/covers/') : url,
+                headers: {
+                    'User-Agent': 'Venera/1.16.3 (ComicSource; MangaDex)',
+                    'Referer': 'https://mangadex.org/',
+                },
+            }
         },
         /**
          * [Optional] load comments

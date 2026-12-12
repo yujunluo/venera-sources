@@ -5,7 +5,7 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.2.0";
+  version = "1.2.1";
 
   minAppVersion = "1.0.0";
 
@@ -15,7 +15,7 @@ class Baozi extends ComicSource {
       "User-Agent":
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
       "Accept-Language": "zh-CN,zh;q=0.9",
-      Referer: "https://www.baozimh.com/",
+      Referer: `${this.baseUrl}/`,
     };
   }
 
@@ -118,10 +118,8 @@ class Baozi extends ComicSource {
     },
 
     // 退出登录时将会调用此函数
-    logout: function () {
-      Network.deleteCookies(
-        this.loadSetting("domains") || this.settings.domains.default
-      );
+    logout: () => {
+      Network.deleteCookies(this.baseUrl);
     },
 
     get registerWebsite() {
@@ -129,31 +127,40 @@ class Baozi extends ComicSource {
     },
   };
 
+  _rewriteCoverUrl(rawUrl, targetHost = "s1.baozicdn.com") {
+    if (!rawUrl) return "";
+    return String(rawUrl).replace(
+      /^https?:\/\/(?:static-tw\.baozimh\.com|as\.baozimh\.com|static-(?:tw|cn)\.[a-z0-9.-]+)/i,
+      `https://${targetHost}`
+    );
+  }
+
   /// 解析漫画列表
   parseComic(e) {
-    let url = e.querySelector("a").attributes["href"];
-    let id = url.split("/").pop();
-    let title = e.querySelector("h3").text.trim();
-    let cover = e.querySelector("a > amp-img").attributes["src"];
-    let tags = e.querySelectorAll("div.tabs > span").map((e) => e.text.trim());
-    let description = e.querySelector("small").text.trim();
-    return {
-      id: id,
-      title: title,
-      cover: cover,
+    let url = e.querySelector("a")?.attributes?.["href"] || "";
+    let id = url.split("/").filter(Boolean).pop() || "";
+    let title = e.querySelector("h3")?.text?.trim?.() || id;
+    let imgEl = e.querySelector("a > amp-img") || e.querySelector("amp-img") || e.querySelector("img");
+    let cover = this._rewriteCoverUrl(imgEl?.attributes?.["src"] || imgEl?.attributes?.["data-src"] || "");
+    let tags = e.querySelectorAll("div.tabs > span").map((el) => el?.text?.trim?.() || "").filter(Boolean);
+    let description = e.querySelector("small")?.text?.trim?.() || "";
+    return new Comic({
+      id: String(id),
+      title: String(title),
+      cover: String(cover),
       tags: tags,
-      description: description,
-    };
+      description: String(description),
+    });
   }
 
   parseJsonComic(e) {
-    return {
-      id: e.comic_id,
-      title: e.name,
-      subTitle: e.author,
-      cover: `https://static-tw.baozimh.com/cover/${e.topic_img}?w=285&h=375&q=100`,
-      tags: e.type_names,
-    };
+    return new Comic({
+      id: String(e.comic_id || ""),
+      title: String(e.name || ""),
+      subTitle: String(e.author || ""),
+      cover: `https://s1.baozicdn.com/cover/${e.topic_img}?w=285&h=375&q=100`,
+      tags: Array.isArray(e.type_names) ? e.type_names.map((t) => String(t)).filter(Boolean) : [],
+    });
   }
 
   /// 探索页面
@@ -188,23 +195,32 @@ class Baozi extends ComicSource {
       type: "singlePageWithMultiPart",
 
       load: async () => {
-        var res = await Network.get(this.baseUrl);
+        var res = await Network.get(this.baseUrl, this._headers);
         if (res.status !== 200) {
           throw "Invalid status code: " + res.status;
         }
         let document = new HtmlDocument(res.body);
-        let parts = document.querySelectorAll("div.index-recommend-items");
-        let result = {};
-        for (let part of parts) {
-          let title = part.querySelector("div.catalog-title").text.trim();
-          let comics = part
-            .querySelectorAll("div.comics-card")
-            .map((e) => this.parseComic(e));
-          if (comics.length > 0) {
-            result[title] = comics;
+        try {
+          let parts = document.querySelectorAll("div.index-recommend-items");
+          let result = {};
+          let idx = 1;
+          for (let part of parts) {
+            let title =
+              part.querySelector(".catalog-title")?.text?.trim?.() ||
+              part.querySelector("h2")?.text?.trim?.() ||
+              `推荐专区 ${idx++}`;
+            let comics = part
+              .querySelectorAll("div.comics-card")
+              .map((e) => this.parseComic(e))
+              .filter((c) => c && c.id);
+            if (comics.length > 0) {
+              result[title] = comics;
+            }
           }
+          return result;
+        } finally {
+          document.dispose();
         }
-        return result;
       },
     },
   ];
@@ -297,7 +313,8 @@ class Baozi extends ComicSource {
   categoryComics = {
     load: async (category, param, options, page) => {
       let res = await Network.get(
-        `${this.baseUrl}/api/bzmhq/amp_comic_list?type=${param}&region=${options[0]}&state=${options[1]}&filter=%2a&page=${page}&limit=36&language=${this.lang}&__amp_source_origin=${this.baseUrl}`
+        `${this.baseUrl}/api/bzmhq/amp_comic_list?type=${param}&region=${options[0]}&state=${options[1]}&filter=%2a&page=${page}&limit=36&language=${this.lang}&__amp_source_origin=${this.baseUrl}`,
+        this._headers
       );
       if (res.status !== 200) {
         throw "Invalid status code: " + res.status;
@@ -334,13 +351,18 @@ class Baozi extends ComicSource {
         throw "Invalid status code: " + res.status;
       }
       let document = new HtmlDocument(res.body);
-      let comics = document
-        .querySelectorAll("div.comics-card")
-        .map((e) => this.parseComic(e));
-      return {
-        comics: comics,
-        maxPage: 1,
-      };
+      try {
+        let comics = document
+          .querySelectorAll("div.comics-card")
+          .map((e) => this.parseComic(e))
+          .filter((c) => c && c.id);
+        return {
+          comics: comics,
+          maxPage: 1,
+        };
+      } finally {
+        document.dispose();
+      }
     },
 
     // 提供选项
@@ -404,6 +426,7 @@ class Baozi extends ComicSource {
       let comics = document
         .querySelectorAll("div.bookshelf-items")
         .map((e) => parseComic(e));
+      document.dispose();
       return {
         comics: comics,
         maxPage: 1,
@@ -448,7 +471,7 @@ class Baozi extends ComicSource {
       if (!title) {
         throw "无法获取漫画详情：站点未返回详情页（可能是验证页或域名被拦），请重试或切换域名";
       }
-      let cover = pickAttr(
+      let cover = this._rewriteCoverUrl(pickAttr(
         [
           "div.l-content > div > div > amp-img",
           "amp-img",
@@ -456,7 +479,7 @@ class Baozi extends ComicSource {
           "img",
         ],
         "src"
-      );
+      ));
       let author = pickText(["h2.comics-detail__author", ".comics-detail__author"]) || "未知";
       let tags = document
         .querySelectorAll("div.tag-list > span")
@@ -520,7 +543,7 @@ class Baozi extends ComicSource {
       for (let c of document.querySelectorAll("div.recommend--item")) {
         if (c.querySelectorAll("div.tag-comic").length > 0) {
           const itemTitle = c.querySelector("span")?.text?.trim?.() ?? "";
-          const itemCover = c.querySelector("amp-img")?.attributes?.["src"] ?? "";
+          const itemCover = this._rewriteCoverUrl(c.querySelector("amp-img")?.attributes?.["src"] ?? "");
           const url = c.querySelector("a")?.attributes?.["href"] ?? "";
           if (!itemTitle || !url) continue;
           let id = url.split("/").pop();
@@ -536,6 +559,7 @@ class Baozi extends ComicSource {
         .replace(/年/g, "-")
         .replace(/月/g, "-")
         .replace(/日/g, "");
+      document.dispose();
 
       return new ComicDetails({
         title: title,
@@ -610,6 +634,18 @@ class Baozi extends ComicSource {
       return {
         headers: this._headers,
       };
+    },
+    onThumbnailLoad: (url) => {
+      const mirrors = ["s1.baozicdn.com", "static-tw.baozimhcn.com", "static-tw.bzmgcn.com"];
+      const buildCfg = (idx) => {
+        const target = this._rewriteCoverUrl(url, mirrors[idx]);
+        return {
+          url: target,
+          headers: this._headers,
+          onLoadFailed: idx + 1 < mirrors.length ? () => buildCfg(idx + 1) : undefined,
+        };
+      };
+      return buildCfg(0);
     },
   };
 }

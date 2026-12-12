@@ -19,7 +19,7 @@ class MH18 extends ComicSource {
 
     key = "mh18"
 
-    version = "2.0.1"
+    version = "2.0.2"
 
     minAppVersion = "1.6.3"
 
@@ -32,6 +32,11 @@ class MH18 extends ComicSource {
             title: "域名（不要带 https:// 和斜杠）",
             type: "input",
             default: "18mh.app",
+        },
+        show_vip_chapters: {
+            title: "显示站点 VIP 锁章（匿名模式无法阅读）",
+            type: "switch",
+            default: false,
         },
     }
 
@@ -245,15 +250,23 @@ class MH18 extends ComicSource {
             if (status) tags["状态"] = [status];
             if (cat) tags["分类"] = [cat];
             if (tagList.length) tags["标签"] = tagList;
+            const showVip = !!this.loadSetting("show_vip_chapters");
+            const allChapters = new Map();
+            const freeChapters = new Map();
             for (const node of doc.querySelectorAll("a.chapter-item")) {
                 const href = String(node.attributes?.href || "");
                 let epId;
                 try { epId = this.episodeId(href); } catch (e) { continue; }
+                const isVip = (node.classNames || []).includes("is-vip") || /\bis-vip\b/.test(String(node.attributes?.class || ""));
                 const seq = this.text(node.querySelector(".chapter-seq"));
                 const name = this.text(node.querySelector(".chapter-name"));
-                const label = (seq + (name && name !== seq ? " " + name : "")).trim() || ("第" + epId + "话");
-                if (!chapters.has(epId)) chapters.set(epId, label);
+                const baseLabel = (seq + (name && name !== seq ? " " + name : "")).trim() || ("第" + epId + "话");
+                const label = isVip ? ("🔒 " + baseLabel) : baseLabel;
+                if (!allChapters.has(epId)) allChapters.set(epId, label);
+                if (!isVip && !freeChapters.has(epId)) freeChapters.set(epId, baseLabel);
             }
+            const picked = (showVip || freeChapters.size === 0) ? allChapters : freeChapters;
+            for (const [k, v] of picked.entries()) chapters.set(k, v);
         } finally {
             doc.dispose();
         }

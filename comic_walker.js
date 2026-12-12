@@ -1,7 +1,7 @@
 class ComicWalker extends ComicSource {
   name = "カドコミ";
   key = "comic_walker";
-  version = "1.0.2";
+  version = "1.0.3";
   minAppVersion = "1.6.0";
   url = "https://yujunluo.github.io/venera-sources/comic_walker.js";
 
@@ -407,17 +407,24 @@ class ComicWalker extends ComicSource {
         keyArray.push(parseInt(key_part.slice(i * 2, i * 2 + 2), 16));
       }
 
+      const keyJson = JSON.stringify(keyArray);
       return {
         url: cleanUrl,
         headers: cdnHeaders,
-        onResponse: (buffer) => {
-          const view = ArrayBuffer.isView(buffer)
-            ? new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength)
-            : new Uint8Array(buffer);
-          for (let i = 0; i < view.length; i++) {
-            view[i] ^= keyArray[i & 7];
-          }
-          return view.buffer;
+        onResponse: async (buffer) => {
+          return await compute(
+            `(buf) => {
+              const keys = ${keyJson};
+              const view = ArrayBuffer.isView(buf)
+                ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
+                : new Uint8Array(buf);
+              for (let i = 0; i < view.length; i++) {
+                view[i] ^= keys[i & 7];
+              }
+              return view.buffer;
+            }`,
+            buffer,
+          );
         },
       };
     },

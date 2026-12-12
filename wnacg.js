@@ -7,7 +7,7 @@ class Wnacg extends ComicSource {
     // unique id of the source
     key = "wnacg"
 
-    version = "1.0.7"
+    version = "1.0.8"
 
     minAppVersion = "1.0.0"
 
@@ -750,7 +750,9 @@ class Wnacg extends ComicSource {
          * @returns {Promise<{images: string[]}>}
          */
         loadEp: async (comicId, epId) => {
-            let res = await Network.get(`${this.baseUrl}/photos-gallery-aid-${epId || comicId}.html`, {})
+            // Venera Reader 在无章节模式 (chapters == null) 下会传入 epId = "0"，不能直接用 epId || comicId！
+            const targetAid = (epId && epId !== "0") ? epId : comicId;
+            let res = await Network.get(`${this.baseUrl}/photos-gallery-aid-${targetAid}.html`, {})
             if (res.status !== 200) {
                 throw `Invalid Status Code ${res.status}`
             }

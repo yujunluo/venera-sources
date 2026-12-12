@@ -2,6 +2,12 @@
 
 const JCOMIC_BASE = "https://jcomic.net";
 const JCOMIC_REFERER = JCOMIC_BASE + "/";
+const JCOMIC_IMG_HEADERS = {
+  Referer: JCOMIC_REFERER,
+  "Sec-Fetch-Dest": "image",
+  "Sec-Fetch-Mode": "no-cors",
+  "Sec-Fetch-Site": "same-site",
+};
 
 function trimTitle(raw) {
   if (!raw) return "";
@@ -10,128 +16,121 @@ function trimTitle(raw) {
   return raw.trim();
 }
 
+function safeDecodeURIComponent(str) {
+  if (!str) return "";
+  try {
+    return decodeURIComponent(str);
+  } catch (_) {
+    return String(str).replace(/%[0-9A-Fa-f]{2}/g, (m) => {
+      try {
+        return decodeURIComponent(m);
+      } catch (_) {
+        return m;
+      }
+    });
+  }
+}
+
+function unescapeHtmlAttr(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&amp;/g, "&")
+    .replace(/&#38;/g, "&")
+    .replace(/&quot;/g, '"')
+    .trim();
+}
+
+function decodeLockedUrl(lockedStr) {
+  if (!lockedStr || typeof lockedStr !== "string") return "";
+  if (!lockedStr.startsWith("JCOMIC_TRAPS_")) return "";
+  try {
+    const cleanStr = lockedStr.substring("JCOMIC_TRAPS_".length);
+    const unreversed = cleanStr.split("").reverse().join("");
+    // 严禁使用 atob（QuickJS 无 atob），使用 Venera 原生 Convert API
+    const decoded = Convert.decodeUtf8(Convert.decodeBase64(unreversed));
+    return unescapeHtmlAttr(decoded);
+  } catch (_) {
+    return "";
+  }
+}
+
+function normalizeUrl(raw) {
+  const s = unescapeHtmlAttr(raw);
+  if (!s) return "";
+  if (s.startsWith("//")) return "https:" + s;
+  if (s.startsWith("/")) return JCOMIC_BASE + s;
+  return s;
+}
+
 function parseIdFromHref(href) {
   if (!href) return null;
-  try {
-    const u = href.split("?")[0];
-    const parts = u.split("/").filter(Boolean); // 过滤空字符串
-    if (parts.length >= 2) {
-      return decodeURIComponent(parts[1]);
-    }
-    return decodeURIComponent(parts[parts.length - 1]);
-  } catch {
-    return null;
+  const u = String(href).split("?")[0];
+  const parts = u.split("/").filter(Boolean);
+  if (parts.length >= 2) {
+    return safeDecodeURIComponent(parts[1]);
   }
+  return parts.length ? safeDecodeURIComponent(parts[parts.length - 1]) : null;
 }
 
 function parseEpIdFromHref(href) {
   if (!href) return null;
-  const u = href.split("?")[0];
+  const u = String(href).split("?")[0];
   const parts = u.split("/").filter(Boolean);
   if (parts.length >= 3) {
-    return decodeURIComponent(parts[2]);
+    return safeDecodeURIComponent(parts[2]);
   }
   return null;
 }
 
-/**
- * 解析作品卡片 -> Comic
- * @param {Element} card
- */
-function parseComicCard(card) {
-  try {
-    const link = card.querySelector('a[href^="/eps/"], a[href^="/page/"]');
-    if (!link) return null;
-    const href = link.attributes["href"];
-    const id = parseIdFromHref(href);
-    if (!id) return null;
+function extractImageUrl(img) {
+  if (!img || !img.attributes) return "";
+  const raw =
+    img.attributes["data-src"] ||
+    img.attributes["src"] ||
+    img.attributes["data-original"] ||
+    img.attributes["data-lazy-src"] ||
+    decodeLockedUrl(img.attributes["data-locked"]) ||
+    "";
+  return normalizeUrl(raw);
+}
 
-    const img = card.querySelector("img.comic-thumb");
-    const cover = img ? img.attributes["src"] : "";
-
-    const titleEl = card.querySelector("p.comic-title");
-    const rawTitle = titleEl ? titleEl.text.trim() : id;
-    const title = trimTitle(rawTitle);
-
-    // 作者
-    const authorButtons = card.querySelectorAll('a[href^="/author/"] button');
-    const authors = Array.from(authorButtons).map((b) => b.text.trim());
-    const subTitle = authors.join(" ");
-
-    // 分类标签
-    const catButtons = card.querySelectorAll('a[href^="/cat/"] button');
-    let tags = [];
-    if (catButtons.length) {
-        tags = Array.from(catButtons).map((b) => b.text.trim());
-    } else {
-    // 有些结构是 a[href^="/cat/..."] 包着文字
-    const catAnchors = card.querySelectorAll('a[href^="/cat/"]');
-    tags = Array.from(catAnchors)
-    .map((a) => a.text.trim())
-    .filter(Boolean);
-}   
-
-    // 最后更新
-    const dateEl = card.querySelector("p.comic-date");
-    const description = dateEl ? dateEl.text.trim() : "";
-
-    return new Comic({
-      id,
-      title,
-      subTitle,
-      cover,
-      tags,
-      language: "zh-Hant",
-      description,
-    });
-  } catch (e) {
-    return null;
+function extractFallbackImageUrl(img) {
+  if (!img || !img.attributes) return "";
+  if (img.attributes["data-fallback"]) {
+    return normalizeUrl(img.attributes["data-fallback"]);
   }
+  const onerr = img.attributes["onerror"] || "";
+  const m = /this\.src=['"]([^'"]+)['"]/.exec(onerr);
+  return m && m[1] ? normalizeUrl(m[1]) : "";
 }
 
-/**
- * 通用：解析分页最大页数
- * @param {HtmlDocument} doc
- */
-function parseMaxPage(doc) {
-  const pag = doc.querySelector("ul.pagination");
-  if (!pag) return 1;
-  const as = pag.querySelectorAll("a");
-  let max = 1;
-  as.forEach((a) => {
-    const t = a.text.trim();
-    const n = parseInt(t, 10);
-    if (!Number.isNaN(n) && n > max) max = n;
-  });
-  return max;
-}
-
-/**
- * 通用：解析列表页所有作品
- * @param {HtmlDocument} doc
- */
-function parseComicList(doc) {
-  const cards = doc.querySelectorAll(
-    'div.row.col-lg-4.col-md-6.col-xs-12, div.row.col-md-6.col-xs-12'
-  );
-  const result = [];
-  cards.forEach((card) => {
-    const c = parseComicCard(card);
-    if (c) result.push(c);
-  });
-  return result;
+function extractTagTexts(root, prefix) {
+  const btns = root.querySelectorAll(`a[href^="${prefix}"] button`);
+  if (btns && btns.length) {
+    return Array.from(btns)
+      .map((b) => (b.text || "").trim())
+      .filter(Boolean);
+  }
+  const anchors = root.querySelectorAll(`a[href^="${prefix}"]`);
+  return Array.from(anchors)
+    .map((a) => (a.text || "").trim())
+    .filter(Boolean);
 }
 
 class JComic extends ComicSource {
   name = "jcomic.net";
   key = "jcomic";
 
-  version = "1.0.0";
+  version = "1.0.1";
   minAppVersion = "1.4.6";
 
   url = "https://yujunluo.github.io/venera-sources/jcomic.js";
 
   currentComic = null;
+  // canonicalUrl -> { signedUrl: string, ts: number, pagePath: string }
+  _fallbackMap = new Map();
+  // pagePath -> Promise<void> (防并发重签请求风暴)
+  _refreshPromises = new Map();
 
   _buildUrl(path) {
     if (path.startsWith("http://") || path.startsWith("https://")) return path;
@@ -139,33 +138,178 @@ class JComic extends ComicSource {
     return JCOMIC_BASE + path;
   }
 
-  /**
-   * [Optional] init
-   */
+  _rememberFallback(primaryUrl, fallbackUrl, pagePath) {
+    if (!primaryUrl) return;
+    if (this._fallbackMap.size > 3000) {
+      const firstKey = this._fallbackMap.keys().next().value;
+      if (firstKey !== undefined) this._fallbackMap.delete(firstKey);
+    }
+    const prev = this._fallbackMap.get(primaryUrl);
+    this._fallbackMap.set(primaryUrl, {
+      signedUrl: fallbackUrl || prev?.signedUrl || "",
+      ts: fallbackUrl ? Date.now() : (prev?.ts || 0),
+      pagePath: pagePath || prev?.pagePath || "",
+    });
+  }
+
+  _harvestFallbacksFromDoc(doc, pagePath) {
+    const imgs = doc.querySelectorAll("img.jcomic-img, img.comic-thumb");
+    Array.from(imgs).forEach((img) => {
+      const src = extractImageUrl(img);
+      const fb = extractFallbackImageUrl(img);
+      if (src && fb) {
+        this._rememberFallback(src, fb, pagePath);
+      }
+    });
+  }
+
+  async _refreshPageSignatures(pagePath) {
+    if (!pagePath) return;
+    const existing = this._refreshPromises.get(pagePath);
+    if (existing) {
+      await existing;
+      return;
+    }
+    const task = (async () => {
+      const resp = await Network.get(this._buildUrl(pagePath), {
+        referer: JCOMIC_REFERER,
+        "cache-time": "no",
+      });
+      if (resp.status !== 200) return;
+      const doc = new HtmlDocument(resp.body);
+      try {
+        this._harvestFallbacksFromDoc(doc, pagePath);
+      } finally {
+        doc.dispose();
+      }
+    })();
+    this._refreshPromises.set(pagePath, task);
+    try {
+      await task;
+    } finally {
+      this._refreshPromises.delete(pagePath);
+    }
+  }
+
+  async _resolveFallbackConfig(primaryUrl, defaultPagePath) {
+    let entry = this._fallbackMap.get(primaryUrl);
+    const now = Date.now();
+    // Cloudflare R2 X-Amz-Expires=60 有效期 60 秒，< 45s 直接复用缓存签名
+    if (entry && entry.signedUrl && now - entry.ts < 45000) {
+      return {
+        url: entry.signedUrl,
+        headers: JCOMIC_IMG_HEADERS,
+      };
+    }
+    const pagePath = entry?.pagePath || defaultPagePath;
+    if (pagePath) {
+      try {
+        await this._refreshPageSignatures(pagePath);
+        entry = this._fallbackMap.get(primaryUrl);
+        if (entry && entry.signedUrl) {
+          return {
+            url: entry.signedUrl,
+            headers: JCOMIC_IMG_HEADERS,
+          };
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  _parseComicCard(card, listPagePath) {
+    try {
+      const link = card.querySelector('a[href^="/eps/"], a[href^="/page/"]');
+      if (!link) return null;
+      const href = link.attributes["href"];
+      const id = parseIdFromHref(href);
+      if (!id) return null;
+
+      const img = card.querySelector("img.comic-thumb");
+      const cover = extractImageUrl(img);
+      const fb = extractFallbackImageUrl(img);
+      const cardPath = href ? String(href).split("?")[0] : listPagePath;
+      if (cover) this._rememberFallback(cover, fb, listPagePath || cardPath);
+
+      const titleEl = card.querySelector("p.comic-title");
+      const rawTitle = titleEl ? titleEl.text.trim() : id;
+      const title = trimTitle(rawTitle) || id;
+
+      const authors = extractTagTexts(card, "/author/");
+      const subTitle = authors.join(" ");
+      const tags = extractTagTexts(card, "/cat/");
+
+      const dateEl = card.querySelector("p.comic-date");
+      const description = dateEl ? dateEl.text.trim() : "";
+
+      return new Comic({
+        id: String(id),
+        title: String(title),
+        subTitle: String(subTitle),
+        cover: String(cover),
+        tags,
+        language: "zh-Hant",
+        description: String(description),
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  _parseComicList(doc, listPagePath) {
+    const cards = doc.querySelectorAll(
+      "div.row.col-lg-4.col-md-6.col-xs-12, div.row.col-md-6.col-xs-12"
+    );
+    const result = [];
+    const seen = new Set();
+    cards.forEach((card) => {
+      const c = this._parseComicCard(card, listPagePath);
+      if (c && !seen.has(c.id)) {
+        seen.add(c.id);
+        result.push(c);
+      }
+    });
+    return result;
+  }
+
+  _parseMaxPage(doc) {
+    const pag = doc.querySelector("ul.pagination");
+    if (!pag) return 1;
+    const as = pag.querySelectorAll("a");
+    let max = 1;
+    as.forEach((a) => {
+      const t = (a.text || "").trim();
+      const n = parseInt(t, 10);
+      if (!Number.isNaN(n) && n > max) max = n;
+    });
+    return max;
+  }
+
   init() {}
 
   /// explore
   explore = [
     {
-      title: "JComic",
+      title: "最近更新",
       type: "multiPageComicList",
       load: async (page) => {
         if (!page) page = 1;
-        const cat = "最近更新";
-        const encoded = encodeURI(cat);
+        const encoded = encodeURIComponent("最近更新");
         const path = page === 1 ? `/cat/${encoded}` : `/cat/${encoded}/${page}`;
         const url = this._buildUrl(path);
 
         const resp = await Network.get(url, { referer: JCOMIC_REFERER });
-        if (resp.status !== 200) throw new Error(resp.status);
+        if (resp.status !== 200) throw new Error(`HTTP ${resp.status}`);
 
         const doc = new HtmlDocument(resp.body);
-        const comics = parseComicList(doc);
-        const maxPage = parseMaxPage(doc);
-
-        return { comics, maxPage };
+        try {
+          const comics = this._parseComicList(doc, path);
+          const maxPage = this._parseMaxPage(doc);
+          return { comics, maxPage };
+        } finally {
+          doc.dispose();
+        }
       },
-      loadNext(next) {},
     },
   ];
 
@@ -263,24 +407,35 @@ class JComic extends ComicSource {
   categoryComics = {
     /**
      * @param category {string}
-     * @param param {string} 
+     * @param param {string}
      * @param options {string[]}
      * @param page {number}
      */
     load: async (category, param, options, page) => {
       if (!page) page = 1;
-      const encoded = encodeURI(param);
-      const path = page === 1 ? `/cat/${encoded}` : `/cat/${encoded}/${page}`;
+      let rawTarget = param || category || "最近更新";
+      let prefix = "/cat";
+      if (category === "作者" || String(rawTarget).startsWith("author:")) {
+        prefix = "/author";
+        if (String(rawTarget).startsWith("author:")) {
+          rawTarget = String(rawTarget).substring(7);
+        }
+      }
+      const encoded = encodeURIComponent(rawTarget);
+      const path = page === 1 ? `${prefix}/${encoded}` : `${prefix}/${encoded}/${page}`;
       const url = this._buildUrl(path);
 
       const resp = await Network.get(url, { referer: JCOMIC_REFERER });
-      if (resp.status !== 200) throw new Error(resp.status);
+      if (resp.status !== 200) throw new Error(`HTTP ${resp.status}`);
 
       const doc = new HtmlDocument(resp.body);
-      const comics = parseComicList(doc);
-      const maxPage = parseMaxPage(doc);
-
-      return { comics, maxPage };
+      try {
+        const comics = this._parseComicList(doc, path);
+        const maxPage = this._parseMaxPage(doc);
+        return { comics, maxPage };
+      } finally {
+        doc.dispose();
+      }
     },
     optionList: [],
     ranking: null,
@@ -304,15 +459,17 @@ class JComic extends ComicSource {
       const url = this._buildUrl(path);
 
       const resp = await Network.get(url, { referer: JCOMIC_REFERER });
-      if (resp.status !== 200) throw new Error(resp.status);
+      if (resp.status !== 200) throw new Error(`HTTP ${resp.status}`);
 
       const doc = new HtmlDocument(resp.body);
-      const comics = parseComicList(doc);
-      const maxPage = parseMaxPage(doc);
-
-      return { comics, maxPage };
+      try {
+        const comics = this._parseComicList(doc, path);
+        const maxPage = this._parseMaxPage(doc);
+        return { comics, maxPage };
+      } finally {
+        doc.dispose();
+      }
     },
-    loadNext: async (keyword, options, next) => {},
     optionList: [
       {
         type: "select",
@@ -328,107 +485,133 @@ class JComic extends ComicSource {
   comic = {
     /**
      * 载入漫画信息和章节列表
-     * @param id {string} - 原始标题字符串
+     * @param id {string}
      * @returns {Promise<ComicDetails>}
      */
     loadInfo: async (id) => {
-      const encodedId = encodeURI(id);
-      const url = this._buildUrl(`/eps/${encodedId}`);
-      const resp = await Network.get(url, { referer: JCOMIC_REFERER });
-      if (resp.status !== 200) throw new Error(resp.status);
+      const encodedId = encodeURIComponent(id);
+      let pagePath = `/eps/${encodedId}`;
+      let url = this._buildUrl(pagePath);
+      let resp = await Network.get(url, { referer: JCOMIC_REFERER });
+      let fromPageFallback = false;
+
+      if (resp.status !== 200) {
+        pagePath = `/page/${encodedId}`;
+        const pageUrl = this._buildUrl(pagePath);
+        const pageResp = await Network.get(pageUrl, { referer: JCOMIC_REFERER });
+        if (pageResp.status !== 200) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        url = pageUrl;
+        resp = pageResp;
+        fromPageFallback = true;
+      }
 
       const doc = new HtmlDocument(resp.body);
+      try {
+        const infoBlock = doc.querySelector("div.row.col-md-6.col-xs-12");
 
-      const infoBlock = doc.querySelector(
-        'div.row.col-md-6.col-xs-12'
-      );
-      if (!infoBlock) {
-        throw new Error("failed to parse comic info");
-      }
+        let rawTitle = id;
+        let cover = "";
+        let authors = [];
+        let categories = [];
+        let uploadTime = "";
 
-      // 标题和总页数
-      const titleEl = infoBlock.querySelector("p.comic-title");
-      const rawTitle = titleEl ? titleEl.text.trim() : id;
-      const title = trimTitle(rawTitle);
-      let totalPages = 1;
-      const pageMatch = /\((\d+)\)/.exec(rawTitle);
-      if (pageMatch) {
-        totalPages = parseInt(pageMatch[1], 10) || 1;
-      }
+        if (infoBlock) {
+          const titleEl = infoBlock.querySelector("p.comic-title");
+          if (titleEl && titleEl.text.trim()) rawTitle = titleEl.text.trim();
 
-      // 封面
-      const img = infoBlock.querySelector("img.comic-thumb");
-      const cover = img ? img.attributes["src"] : "";
+          const img = infoBlock.querySelector("img.comic-thumb");
+          cover = extractImageUrl(img);
+          const fb = extractFallbackImageUrl(img);
+          if (cover) this._rememberFallback(cover, fb, pagePath);
 
-      // 作者
-      const authorButtons = infoBlock.querySelectorAll(
-        'a[href^="/author/"] button'
-      );
-      const authors = Array.from(authorButtons).map((b) => b.text.trim());
+          authors = extractTagTexts(infoBlock, "/author/");
+          categories = extractTagTexts(infoBlock, "/cat/");
 
-      // 分类标签
-      const catButtons = infoBlock.querySelectorAll('a[href^="/cat/"] button');
-      const categories = Array.from(catButtons).map((b) => b.text.trim());
-
-      // 更新时间
-      const dateEl = infoBlock.querySelector("p.comic-date");
-      const uploadTime = dateEl ? dateEl.text.trim() : "";
-
-      // 章节列表
-      const allPageLinks = doc.querySelectorAll('a[href^="/page/"]');
-      let eps = [];
-      
-      allPageLinks.forEach((a) => {
-        const href = a.attributes["href"];
-        // 检查这个链接是否属于当前漫画
-        const linkComicId = parseIdFromHref(href);
-        if (linkComicId === id) {
-          const epId = parseEpIdFromHref(href);
-          if (epId) {
-            let text = a.text.trim();
-            if (!text) {
-              const btn = a.querySelector("button");
-              if (btn) text = btn.text.trim();
-            }
-            eps.push({
-              id: epId,
-              title: text || `第${epId}話`,
-            });
-          }
+          const dateEl = infoBlock.querySelector("p.comic-date");
+          uploadTime = dateEl ? dateEl.text.trim() : "";
+        } else if (fromPageFallback) {
+          const firstImg = doc.querySelector("img.jcomic-img, img.comic-thumb");
+          cover = extractImageUrl(firstImg);
+          const fb = extractFallbackImageUrl(firstImg);
+          if (cover) this._rememberFallback(cover, fb, pagePath);
+        } else {
+          throw new Error("failed to parse comic info");
         }
-      });
 
-      // tags Map
-      const tags = new Map();
-      if (authors.length) tags.set("authors", authors);
-      if (categories.length) tags.set("categories", categories);
+        const title = trimTitle(rawTitle) || String(id);
+        let totalPages = 1;
+        const pageMatch = /\((\d+)\)/.exec(rawTitle);
+        if (pageMatch) {
+          totalPages = parseInt(pageMatch[1], 10) || 1;
+        }
 
-      // 构建 chapters Map
-      const chapters = new Map();
-      eps.forEach((ep) => {
-        chapters.set(ep.id, ep.title);
-      });
+        // 章节列表
+        const allPageLinks = doc.querySelectorAll('a[href^="/page/"]');
+        const eps = [];
+        const seenEpIds = new Set();
 
-      this.currentComic = {
-        id,
-        title,
-        cover,
-        authors,
-        categories,
-        eps,
-      };
+        allPageLinks.forEach((a) => {
+          const href = a.attributes["href"];
+          const linkComicId = parseIdFromHref(href);
+          if (linkComicId === id) {
+            const epId = parseEpIdFromHref(href);
+            if (epId && !seenEpIds.has(epId)) {
+              seenEpIds.add(epId);
+              let text = (a.text || "").trim();
+              if (!text) {
+                const btn = a.querySelector("button");
+                if (btn) text = (btn.text || "").trim();
+              }
+              eps.push({
+                id: String(epId),
+                title: text || `第${epId}話`,
+              });
+            }
+          }
+        });
 
-      return new ComicDetails({
-        title,
-        cover,
-        tags,
-        chapters,
-        maxPage: totalPages,
-        thumbnails: [cover],
-        uploadTime,
-        url: url,
-        recommend: undefined,
-      });
+        const tags = new Map();
+        if (authors.length) tags.set("authors", authors);
+        if (categories.length) tags.set("categories", categories);
+
+        const chapters = new Map();
+        if (eps.length > 0) {
+          eps.forEach((ep) => {
+            chapters.set(ep.id, ep.title);
+          });
+        } else {
+          // 单话作品无子章节链接时兜底，防止空 Map 导致 0 章节无法阅读
+          chapters.set("", "第1話");
+        }
+
+        const related = this._parseComicList(doc, pagePath).filter((c) => c.id !== id);
+
+        this.currentComic = {
+          id,
+          title,
+          cover,
+          authors,
+          categories,
+          eps,
+        };
+
+        return new ComicDetails({
+          title: String(title),
+          subTitle: authors.length ? authors.join(" ") : undefined,
+          cover: String(cover),
+          tags,
+          chapters,
+          maxPage: totalPages,
+          thumbnails: cover ? [cover] : undefined,
+          uploadTime: uploadTime || undefined,
+          url: String(url),
+          recommend: related.length ? related : undefined,
+        });
+      } finally {
+        doc.dispose();
+      }
     },
 
     /**
@@ -438,29 +621,55 @@ class JComic extends ComicSource {
      * @returns {Promise<{images: string[]}>}
      */
     loadEp: async (comicId, epId) => {
-      const encodedComicId = encodeURI(comicId);
+      const encodedComicId = encodeURIComponent(comicId);
       let path = `/page/${encodedComicId}`;
-      if (epId) {
-        // epId 里可能有 11.5、14.2 等，直接当原始字符串 encode 一下
+      if (epId && epId !== "0" && epId !== "__single__") {
         path += "/" + encodeURIComponent(epId);
       }
       const url = JCOMIC_BASE + path;
 
-      const resp = await Network.get(url, { referer: JCOMIC_REFERER });
-      if (resp.status !== 200) throw new Error(resp.status);
+      // 禁用 7 天响应缓存，确保进章拿到新鲜 60s 有效期的 R2 签名备用地址
+      const resp = await Network.get(url, {
+        referer: JCOMIC_REFERER,
+        "cache-time": "no",
+      });
+      if (resp.status !== 200) throw new Error(`HTTP ${resp.status}`);
 
       const doc = new HtmlDocument(resp.body);
-      const imgs = doc.querySelectorAll("img.comic-thumb");
-      const images = Array.from(imgs).map((img) => img.attributes["src"]);
+      try {
+        let imgs = doc.querySelectorAll("img.jcomic-img");
+        if (!imgs || imgs.length === 0) {
+          imgs = doc.querySelectorAll("img.comic-thumb");
+        }
+        const images = [];
+        Array.from(imgs).forEach((img) => {
+          const src = extractImageUrl(img);
+          const fb = extractFallbackImageUrl(img);
+          if (src) {
+            this._rememberFallback(src, fb, path);
+            images.push(src);
+          } else if (fb) {
+            images.push(fb);
+          }
+        });
 
-      return { images };
+        return { images };
+      } finally {
+        doc.dispose();
+      }
     },
 
     onImageLoad: (url, comicId, epId) => {
+      const encodedComicId = comicId ? encodeURIComponent(comicId) : "";
+      let epPath = encodedComicId ? `/page/${encodedComicId}` : "";
+      if (epPath && epId && epId !== "0" && epId !== "__single__") {
+        epPath += "/" + encodeURIComponent(epId);
+      }
       return {
         url,
-        headers: {
-          referer: JCOMIC_REFERER,
+        headers: JCOMIC_IMG_HEADERS,
+        onLoadFailed: async () => {
+          return await this._resolveFallbackConfig(url, epPath);
         },
       };
     },
@@ -468,19 +677,31 @@ class JComic extends ComicSource {
     onThumbnailLoad: (url) => {
       return {
         url,
-        headers: {
-          referer: JCOMIC_REFERER,
+        headers: JCOMIC_IMG_HEADERS,
+        onLoadFailed: async () => {
+          return await this._resolveFallbackConfig(
+            url,
+            `/cat/${encodeURIComponent("最近更新")}`
+          );
         },
       };
     },
 
     onClickTag: (namespace, tag) => {
-      const keyword = tag; 
+      if (namespace === "authors") {
+        return {
+          page: "category",
+          attributes: {
+            category: "作者",
+            param: "author:" + tag,
+          },
+        };
+      }
       return {
         page: "category",
         attributes: {
           category: "分類",
-          param: keyword,
+          param: tag,
         },
       };
     },
@@ -491,7 +712,7 @@ class JComic extends ComicSource {
         const reg = /https?:\/\/jcomic\.net\/(?:eps|page)\/([^\/?#]+)(?:\/[^\/?#]+)?/;
         const m = reg.exec(url);
         if (!m) throw new Error("Invalid jcomic url");
-        return decodeURIComponent(m[1]);
+        return safeDecodeURIComponent(m[1]);
       },
     },
   };

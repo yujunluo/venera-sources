@@ -4,7 +4,7 @@ class ManHuaGui extends ComicSource {
 
   key = "ManHuaGui";
 
-  version = "1.2.2";
+  version = "1.2.3";
 
   minAppVersion = "1.4.0";
 
@@ -727,16 +727,17 @@ class ManHuaGui extends ComicSource {
       
       // 获取封面图片
       let coverElement = item.querySelector(".book-cover .bcover img");
-      let cover = coverElement ? coverElement.attributes["src"] : null;
+      let cover = coverElement ? (coverElement.attributes["src"] || coverElement.attributes["data-src"] || "") : "";
       if (cover) {
         cover = cover.startsWith("//") ? `https:${cover}` : cover;
       }
       
       // 获取更新状态和描述
-      let statusElement = item.querySelector(".tags.status span .red");
+      let redSpans = item.querySelectorAll(".tags.status span .red");
+      let statusElement = redSpans.length > 0 ? redSpans[0] : null;
       let status = statusElement ? statusElement.text.trim() : "";
       
-      let updateElement = item.querySelector(".tags.status span .red:nth-child(2)");
+      let updateElement = redSpans.length > 1 ? redSpans[1] : null;
       let updateTime = updateElement ? updateElement.text.trim() : "";
       
       // 获取评分信息

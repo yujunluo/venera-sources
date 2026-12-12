@@ -4,7 +4,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga"
 
-    version = "1.4.5"
+    version = "1.4.6"
 
     minAppVersion = "1.6.0"
 
@@ -77,7 +77,16 @@ class CopyManga extends ComicSource {
 
     static defaultImageQuality = "1500"
 
-    static defaultApiUrl = 'api.copy2000.online'
+    static defaultApiUrl = 'api.2026copy.com'
+
+    static fallbackApiHosts = [
+        'api.2026copy.com',
+        'api.copy202601.com',
+        'api.mangacopy.com',
+        'mapi.copy20.com',
+    ]
+
+    _runtimeApiHost = null
 
     static searchApi = "/api/kb/web/searchcl/comics"
 
@@ -184,7 +193,13 @@ class CopyManga extends ComicSource {
     }
 
     get apiUrl() {
-        return `https://${this.loadSetting('base_url')}`
+        const settingVal = this.loadSetting('base_url');
+        // 若用户未自定义（或仍停留在已失效旧默认域名 api.copy2000.online），优先采用热刷新的可用域名
+        if (settingVal && settingVal !== 'api.copy2000.online' && settingVal !== CopyManga.defaultApiUrl) {
+            return `https://${String(settingVal).replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`;
+        }
+        const host = this._runtimeApiHost || this.loadData('cached_api_host') || settingVal || CopyManga.defaultApiUrl;
+        return `https://${String(host).replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`;
     }
 
     get copyRegion() {
@@ -1146,20 +1161,31 @@ class CopyManga extends ComicSource {
     }
 
     async refreshAppApi() {
-        const url = "https://api.copy2000.online/api/v3/system/network2?platform=3"
-        let res;
-        try {
-            res = await fetch(url, { headers: this.headers });
-        } finally {
-            this.afterRequest();
-        }
-        if (res.status === 200) {
-            let data = await res.json();
-            let apiHost = data && data.results && data.results.api && data.results.api[0] && data.results.api[0][0];
-            // The endpoint occasionally hands out unrelated hosts; only accept
-            // something that actually serves the copy API.
-            if (apiHost && /copy|mangafunb/i.test(apiHost)) {
-                this.settings.base_url = apiHost;
+        const bootstrapHosts = [
+            "https://api.2026copy.com/api/v3/system/network2?platform=3",
+            "https://mapi.copy20.com/api/v3/system/network2?platform=3",
+            "https://api.mangacopy.com/api/v3/system/network2?platform=3",
+        ];
+        for (const url of bootstrapHosts) {
+            let res;
+            try {
+                res = await fetch(url, { headers: this.headers });
+            } catch (_) {
+                continue;
+            } finally {
+                this.afterRequest();
+            }
+            if (res && res.status === 200) {
+                try {
+                    let data = await res.json();
+                    let apiHost = data && data.results && data.results.api && data.results.api[0] && data.results.api[0][0];
+                    // 严禁覆盖 this.settings.base_url 对象（会导致 Dart loadSetting 读取 default 变成 null！）
+                    if (apiHost && /copy|mangafunb/i.test(apiHost)) {
+                        this._runtimeApiHost = apiHost;
+                        try { this.saveData('cached_api_host', apiHost); } catch (_) {}
+                        return;
+                    }
+                } catch (_) {}
             }
         }
     }

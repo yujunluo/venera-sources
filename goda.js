@@ -116,7 +116,7 @@ class Goda extends ComicSource {
   // 源唯一标识
   key = "goda"
 
-  version = "1.2.4"
+  version = "1.2.5"
 
   minAppVersion = "1.4.0"
 
@@ -172,17 +172,33 @@ class Goda extends ComicSource {
     };
   }
 
+  parseMaxPage(document) {
+    let maxPage = 1;
+    try {
+      for (let btn of document.querySelectorAll("button.text-small")) {
+        const txt = (btn.text || "").replace(/\s+/g, "");
+        if (/^\d+$/.test(txt)) {
+          const n = parseInt(txt, 10);
+          if (Number.isInteger(n) && n > maxPage) maxPage = n;
+        }
+      }
+    } catch (_) {}
+    return Number.isInteger(maxPage) && maxPage > 0 ? maxPage : 1;
+  }
+
   parseComics(doc) {
+    if (!doc) return [];
     const result = [];
     for (let item of doc.querySelectorAll(".pb-2")) {
       const link = item.querySelector("a");
       const titleEl = item.querySelector("h3");
       const img = item.querySelector("img");
-      if (link && titleEl && img && link.attributes["href"] && img.attributes["src"]) {
+      const src = img && (img.attributes["src"] || img.attributes["data-src"]);
+      if (link && titleEl && src && link.attributes["href"]) {
         result.push(new Comic({
-          id: link.attributes["href"],
-          title: titleEl.text,
-          cover: img.attributes["src"]
+          id: String(link.attributes["href"]),
+          title: String(titleEl.text || "").trim(),
+          cover: String(src)
         }));
       }
     }
@@ -222,30 +238,52 @@ class Goda extends ComicSource {
       load: async () => {
         const res = await Network.get(this.baseUrl, this.headers);
         const document = new HtmlDocument(res.body);
-        const result = [{ title: "近期更新", comics: [], viewMore: null }];
-        for (let item of document.querySelector(".pb-unit-md").querySelectorAll(".slicarda")) {
-          result[0].comics.push(new Comic({
-            id: item.attributes["href"],
-            title: item.querySelector("h3").text,
-            cover: item.querySelector("img").attributes["src"]
-          }))
-        }
-        const cardlists = document.querySelectorAll(".cardlist");
-        const hometitles = document.querySelectorAll(".hometitle");
-        for (let i = 0; i < hometitles.length; i++) {
-          result.push({
-            title: hometitles[i].querySelector("h2").text,
-            comics: this.parseComics(cardlists[i]),
-            viewMore: {
-              page: "category",
-              attributes: {
-                category: hometitles[i].querySelector("h2").text,
-                param: hometitles[i].attributes["href"]
-              },
+        try {
+          const result = [];
+          const recentComics = [];
+          const sliderRoot = document.querySelector(".pb-unit-md") || document;
+          for (let item of sliderRoot.querySelectorAll(".slicarda")) {
+            const href = item?.attributes?.["href"];
+            const title = item?.querySelector("h3")?.text?.trim?.();
+            const img = item?.querySelector("img");
+            const cover = img?.attributes?.["src"] || img?.attributes?.["data-src"];
+            if (href && title && cover) {
+              recentComics.push(new Comic({
+                id: String(href),
+                title: String(title),
+                cover: String(cover),
+              }));
             }
-          });
+          }
+          if (recentComics.length > 0) {
+            result.push({ title: "近期更新", comics: recentComics, viewMore: null });
+          }
+          const cardlists = document.querySelectorAll(".cardlist");
+          const hometitles = document.querySelectorAll(".hometitle");
+          const len = Math.min(hometitles.length, cardlists.length);
+          for (let i = 0; i < len; i++) {
+            const secTitle = hometitles[i]?.querySelector("h2")?.text?.trim?.() || `推荐 ${i + 1}`;
+            const secComics = this.parseComics(cardlists[i]);
+            if (secComics.length > 0) {
+              result.push({
+                title: secTitle,
+                comics: secComics,
+                viewMore: hometitles[i]?.attributes?.["href"]
+                  ? {
+                      page: "category",
+                      attributes: {
+                        category: secTitle,
+                        param: hometitles[i].attributes["href"],
+                      },
+                    }
+                  : null,
+              });
+            }
+          }
+          return result;
+        } finally {
+          document.dispose();
         }
-        return result;
       }
     }
   ]
@@ -360,16 +398,14 @@ class Goda extends ComicSource {
         throw `Invalid status code: ${res.status}`;
       }
       const document = new HtmlDocument(res.body);
-      let maxPage = null;
       try {
-        maxPage = parseInt(document.querySelectorAll("button.text-small").pop().text.replaceAll("\n", "").replaceAll(" ", ""));
-      } catch(_) {
-        maxPage = 1;
+        return {
+          comics: this.parseComics(document),
+          maxPage: this.parseMaxPage(document)
+        };
+      } finally {
+        document.dispose();
       }
-      return {
-        comics: this.parseComics(document),
-        maxPage: maxPage
-      };
     }
   }
 
@@ -381,16 +417,14 @@ class Goda extends ComicSource {
         throw `Invalid status code: ${res.status}`;
       }
       const document = new HtmlDocument(res.body);
-      let maxPage = null;
       try {
-        maxPage = parseInt(document.querySelectorAll("button.text-small").pop().text.replaceAll("\n", "").replaceAll(" ", ""));
-      } catch(_) {
-        maxPage = 1;
+        return {
+          comics: this.parseComics(document),
+          maxPage: this.parseMaxPage(document)
+        };
+      } finally {
+        document.dispose();
       }
-      return {
-        comics: this.parseComics(document),
-        maxPage: maxPage
-      };
     },
     // 是否启用标签建议
     enableTagsSuggestions: false,
@@ -520,12 +554,17 @@ class Goda extends ComicSource {
           );
           if (sr.status === 200) {
             const sd = new HtmlDocument(sr.body);
-            for (let item of sd.querySelectorAll("div.pb-2")) {
-              addRecommend(item, true);
+            try {
+              for (let item of sd.querySelectorAll("div.pb-2")) {
+                addRecommend(item, true);
+              }
+            } finally {
+              sd.dispose();
             }
           }
         } catch (e) {}
       }
+      document.dispose();
       recommend.unshift(...matched);
       return new ComicDetails({
         title: title,

@@ -4,7 +4,7 @@ class ManHuaRen extends ComicSource {
 
     key = "manhuaren"
 
-    version = "1.0.1"
+    version = "1.0.2"
 
     minAppVersion = "1.6.0"
 
@@ -37,15 +37,8 @@ class ManHuaRen extends ComicSource {
 
 
     _buildImageHeaders(imageUrl, referer) {
-        let host = '';
-        try {
-            let u = new URL(imageUrl);
-            host = u.host;
-        } catch (e) {
-            // fallback: try to extract host from string
-            let m = imageUrl.match(/^https?:\/\/([^\/]+)/i);
-            host = m ? m[1] : '';
-        }
+        let m = String(imageUrl || '').match(/^https?:\/\/([^\/?#]+)/i);
+        let host = m ? m[1] : '';
 
         return {
             'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',

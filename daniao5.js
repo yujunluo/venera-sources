@@ -8,7 +8,7 @@ class Daniao5 extends ComicSource {
 
     key = "daniao5"
 
-    version = "1.1.0"
+    version = "1.1.1"
 
     minAppVersion = "1.6.3"
 
@@ -304,11 +304,14 @@ class Daniao5 extends ComicSource {
                     },
                     onLoadFailed: () => {
                         try {
-                            const parsed = new URL(u);
-                            const alts = allowMirror ? (mirrors[parsed.host] || []) : [];
+                            const m = String(u).match(/^https?:\/\/([^\/?#]+)(\/[^?#]*)?(\?[^#]*)?/i);
+                            const host = m ? m[1] : "";
+                            const pathname = (m && m[2]) || "";
+                            const search = (m && m[3]) || "";
+                            const alts = allowMirror ? (mirrors[host] || []) : [];
                             if (alts.length > 0) {
                                 // 换镜像域名，新配置继续带兜底（App 最多重试 5 次）。
-                                return build("https://" + alts[0] + parsed.pathname + parsed.search, false);
+                                return build("https://" + alts[0] + pathname + search, false);
                             }
                             // 无镜像可换：原样再试一次（新连接），应对瞬时故障。
                             return build(u, false);
@@ -335,10 +338,13 @@ class Daniao5 extends ComicSource {
                     },
                     onLoadFailed: () => {
                         try {
-                            const parsed = new URL(u);
-                            const alts = allowMirror ? (mirrors[parsed.host] || []) : [];
+                            const m = String(u).match(/^https?:\/\/([^\/?#]+)(\/[^?#]*)?(\?[^#]*)?/i);
+                            const host = m ? m[1] : "";
+                            const pathname = (m && m[2]) || "";
+                            const search = (m && m[3]) || "";
+                            const alts = allowMirror ? (mirrors[host] || []) : [];
                             if (alts.length > 0) {
-                                return build("https://" + alts[0] + parsed.pathname + parsed.search, false);
+                                return build("https://" + alts[0] + pathname + search, false);
                             }
                             return build(u, false);
                         } catch (e) {

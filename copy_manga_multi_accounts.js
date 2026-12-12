@@ -4,7 +4,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga_multi_accounts"
 
-    version = "1.4.2"
+    version = "1.4.3"
 
     minAppVersion = "1.6.0"
 
@@ -80,7 +80,9 @@ class CopyManga extends ComicSource {
 
     static defaultImageQuality = "1500"
 
-    static defaultApiUrl = 'api.copy2000.online'
+    static defaultApiUrl = 'api.2026copy.com'
+
+    _runtimeApiHost = null
 
     static searchApi = "/api/kb/web/searchcl/comics"
 
@@ -157,7 +159,12 @@ class CopyManga extends ComicSource {
     }
 
     get apiUrl() {
-        return `https://${this.loadSetting('base_url')}`
+        const settingVal = this.loadSetting('base_url');
+        if (settingVal && settingVal !== 'api.copy2000.online' && settingVal !== CopyManga.defaultApiUrl) {
+            return `https://${String(settingVal).replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`;
+        }
+        const host = this._runtimeApiHost || this.loadData('cached_api_host') || settingVal || CopyManga.defaultApiUrl;
+        return `https://${String(host).replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`;
     }
 
     get copyRegion() {
@@ -1402,16 +1409,24 @@ class CopyManga extends ComicSource {
     }
 
     async refreshAppApi() {
-        const url = "https://api.copy2000.online/api/v3/system/network2?platform=3"
-        const res = await fetch(url, { headers: this.headers });
-        if (res.status === 200) {
-            let data = await res.json();
-            let apiHost = data && data.results && data.results.api && data.results.api[0] && data.results.api[0][0];
-            // The endpoint occasionally hands out unrelated hosts; only accept
-            // something that actually serves the copy API.
-            if (apiHost && /copy|mangafunb/i.test(apiHost)) {
-                this.settings.base_url = apiHost;
-            }
+        const bootstrapHosts = [
+            "https://api.2026copy.com/api/v3/system/network2?platform=3",
+            "https://mapi.copy20.com/api/v3/system/network2?platform=3",
+            "https://api.mangacopy.com/api/v3/system/network2?platform=3",
+        ];
+        for (const url of bootstrapHosts) {
+            try {
+                const res = await fetch(url, { headers: this.headers });
+                if (res && res.status === 200) {
+                    let data = await res.json();
+                    let apiHost = data && data.results && data.results.api && data.results.api[0] && data.results.api[0][0];
+                    if (apiHost && /copy|mangafunb/i.test(apiHost)) {
+                        this._runtimeApiHost = apiHost;
+                        try { this.saveData('cached_api_host', apiHost); } catch (_) {}
+                        return;
+                    }
+                }
+            } catch (_) {}
         }
     }
 }

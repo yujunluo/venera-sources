@@ -26,7 +26,7 @@ class DM5 extends ComicSource {
 
     key = "dm5";
 
-    version = "7.0.3";
+    version = "7.0.4";
 
     minAppVersion = "1.6.0";
 
@@ -81,17 +81,8 @@ class DM5 extends ComicSource {
     // ==================================================
 
     _buildImageHeaders(imageUrl, referer) {
-        let host = "";
-
-        try {
-            let u = new URL(imageUrl);
-
-            host = u.host;
-        } catch (e) {
-            let m = imageUrl.match(/^https?:\/\/([^\/]+)/i);
-
-            host = m ? m[1] : "";
-        }
+        let m = String(imageUrl || "").match(/^https?:\/\/([^\/?#]+)/i);
+        let host = m ? m[1] : "";
 
         return {
             "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",

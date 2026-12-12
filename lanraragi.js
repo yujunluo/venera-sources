@@ -2,7 +2,7 @@
 class Lanraragi extends ComicSource {
     name = "Lanraragi"
     key = "lanraragi"
-    version = "1.2.0"
+    version = "1.2.1"
     minAppVersion = "1.4.0"
     url = "https://yujunluo.github.io/venera-sources/lanraragi.js"
 
@@ -350,11 +350,11 @@ class Lanraragi extends ComicSource {
             return await this.search.load(keyword, options, page)
         },
         optionList: [
-            { type: "select", options: ["title-按标题","date_added-最新添加","lastread-最近阅读"], label: "sortby", default: "title" },
-            { type: "select", options: ["asc-升序","desc-降序"], label: "order", default: "asc" },
-            { type: "select", options: ["false-全部","true-仅新"], label: "newonly", default: "false" },
-            { type: "select", options: ["false-全部","true-仅未打标签"], label: "untaggedonly", default: "false" },
-            { type: "select", options: ["true-启用","false-禁用"], label: "groupby_tanks", default: "true" }
+            { type: "select", options: ["title-按标题","date_added-最新添加","lastread-最近阅读"], label: "sortby" },
+            { type: "select", options: ["asc-升序","desc-降序"], label: "order" },
+            { type: "select", options: ["false-全部","true-仅新"], label: "newonly" },
+            { type: "select", options: ["false-全部","true-仅未打标签"], label: "untaggedonly" },
+            { type: "select", options: ["true-启用","false-禁用"], label: "groupby_tanks" }
         ],
         enableTagsSuggestions: false,
     }

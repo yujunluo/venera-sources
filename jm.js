@@ -7,7 +7,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.2"
+    version = "1.4.3"
 
     minAppVersion = "1.5.0"
 
@@ -25,11 +25,12 @@ class JM extends ComicSource {
         "www.cdnutc.cc",
         "www.cdngwc.net",
         "www.cdngwc.club",
+        "www.cdnutc.me",
     ];
 
     static apiDomains = [...JM.fallbackServers];
 
-    static imageUrl = "https://cdn-msp.jmapinodeudzn.net"
+    static imageUrl = "https://cdn-msp.jmapiproxy1.cc"
 
     static ua = "Mozilla/5.0 (Linux; Android 10; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36"
 
@@ -51,11 +52,17 @@ class JM extends ComicSource {
     }
 
     overwriteApiDomains(domains) {
-        if (domains.length != 0) JM.apiDomains = domains
+        if (domains && domains.length != 0) {
+            JM.apiDomains = domains
+            try { this.saveData("cachedApiDomains", domains) } catch (_) {}
+        }
     }
 
     overwriteImgUrl(url) {
-        if (url.length != 0) JM.imageUrl = url
+        if (url && url.length != 0) {
+            JM.imageUrl = url
+            try { this.saveData("cachedImgUrl", url) } catch (_) {}
+        }
     }
 
     isNum(str) {
@@ -123,6 +130,16 @@ class JM extends ComicSource {
     }
 
     async init() {
+        try {
+            const cachedDomains = this.loadData("cachedApiDomains")
+            if (Array.isArray(cachedDomains) && cachedDomains.length > 0) {
+                JM.apiDomains = cachedDomains
+            }
+            const cachedImg = this.loadData("cachedImgUrl")
+            if (typeof cachedImg === "string" && cachedImg.startsWith("http")) {
+                JM.imageUrl = cachedImg
+            }
+        } catch (_) {}
         if (this.loadSetting('refreshDomainsOnStart')) await this.refreshApiDomains(false)
         try {
             await this.refreshImgUrl(false)
@@ -211,17 +228,17 @@ class JM extends ComicSource {
      * @returns {Comic}
      */
     parseComic(comic) {
-        let id = comic.id.toString()
-        let author = comic.author
-        let title = comic.name
-        let description = comic.description ?? ""
+        let id = String(comic.id ?? "")
+        let author = String(comic.author ?? "")
+        let title = String(comic.name ?? "")
+        let description = String(comic.description ?? "")
         let cover = this.getCoverUrl(id)
-        let tags =[]
-        if(comic["category"]["title"]) {
-            tags.push(comic["category"]["title"])
+        let tags = []
+        if (comic?.category?.title) {
+            tags.push(String(comic.category.title))
         }
-        if(comic["category_sub"]["title"]) {
-            tags.push(comic["category_sub"]["title"])
+        if (comic?.category_sub?.title && !tags.includes(String(comic.category_sub.title))) {
+            tags.push(String(comic.category_sub.title))
         }
         return new Comic({
             id: id,
@@ -255,58 +272,98 @@ class JM extends ComicSource {
         return res.substring(start, end + 1)
     }
 
+    _candidateUrls(url) {
+        const m = /^https?:\/\/([^\/]+)(\/.*)$/.exec(url)
+        if (!m) return [url]
+        const primaryHost = m[1]
+        const pathAndQuery = m[2]
+        const domains = (Array.isArray(JM.apiDomains) && JM.apiDomains.length > 0)
+            ? JM.apiDomains
+            : JM.fallbackServers
+        if (!domains.includes(primaryHost)) return [url]
+        const list = [url]
+        for (const d of domains) {
+            if (d && d !== primaryHost) list.push(`https://${d}${pathAndQuery}`)
+        }
+        return list
+    }
+
     /**
      *
      * @param url {string}
      * @returns {Promise<string>}
      */
     async get(url) {
-        let time = Math.floor(Date.now() / 1000)
         let kJmSecret = "185Hcomic3PAPP7R"
-        let res = await Network.get(url, this.getApiHeaders(time))
-        if(res.status !== 200) {
-            if(res.status === 401) {
-                let json = JSON.parse(res.body)
-                let message = json.errorMsg
-                if(message === "請先登入會員" && this.isLogged) {
-                    throw 'Login expired'
-                }
-                throw message ?? 'Invalid Status Code: ' + res.status
+        const urls = this._candidateUrls(url)
+        let lastErr = null
+        for (const targetUrl of urls) {
+            let time = Math.floor(Date.now() / 1000)
+            let res = null
+            try {
+                res = await Network.get(targetUrl, this.getApiHeaders(time))
+            } catch (e) {
+                lastErr = e
+                continue
             }
-            throw 'Invalid Status Code: ' + res.status
+            if (res.status !== 200) {
+                if (res.status === 401) {
+                    let json = JSON.parse(res.body)
+                    let message = json.errorMsg
+                    if (message === "請先登入會員" && this.isLogged) {
+                        throw 'Login expired'
+                    }
+                    throw message ?? 'Invalid Status Code: ' + res.status
+                }
+                lastErr = 'Invalid Status Code: ' + res.status
+                continue
+            }
+            let json = JSON.parse(res.body)
+            let data = json.data
+            if (typeof data !== 'string') {
+                throw json.errorMsg || 'Invalid Data'
+            }
+            return this.convertData(data, `${time}${kJmSecret}`)
         }
-        let json = JSON.parse(res.body)
-        let data = json.data
-        if(typeof data !== 'string') {
-            throw 'Invalid Data'
-        }
-        return this.convertData(data, `${time}${kJmSecret}`)
+        throw lastErr ?? 'Network request failed'
     }
 
     async post(url, body) {
-        let time = Math.floor(Date.now() / 1000)
         let kJmSecret = "185Hcomic3PAPP7R"
-        let res = await Network.post(url, {
-            ...this.getApiHeaders(time),
-            "Content-Type": "application/x-www-form-urlencoded"
-        }, body)
-        if(res.status !== 200) {
-            if(res.status === 401) {
-                let json = JSON.parse(res.body)
-                let message = json.errorMsg
-                if(message === "請先登入會員" && this.isLogged) {
-                    throw 'Login expired'
-                }
-                throw message ?? 'Invalid Status Code: ' + res.status
+        const urls = this._candidateUrls(url)
+        let lastErr = null
+        for (const targetUrl of urls) {
+            let time = Math.floor(Date.now() / 1000)
+            let res = null
+            try {
+                res = await Network.post(targetUrl, {
+                    ...this.getApiHeaders(time),
+                    "Content-Type": "application/x-www-form-urlencoded"
+                }, body)
+            } catch (e) {
+                lastErr = e
+                continue
             }
-            throw 'Invalid Status Code: ' + res.status
+            if (res.status !== 200) {
+                if (res.status === 401) {
+                    let json = JSON.parse(res.body)
+                    let message = json.errorMsg
+                    if (message === "請先登入會員" && this.isLogged) {
+                        throw 'Login expired'
+                    }
+                    throw message ?? 'Invalid Status Code: ' + res.status
+                }
+                lastErr = 'Invalid Status Code: ' + res.status
+                continue
+            }
+            let json = JSON.parse(res.body)
+            let data = json.data
+            if (typeof data !== 'string') {
+                throw json.errorMsg || 'Invalid Data'
+            }
+            return this.convertData(data, `${time}${kJmSecret}`)
         }
-        let json = JSON.parse(res.body)
-        let data = json.data
-        if(typeof data !== 'string') {
-            throw 'Invalid Data'
-        }
-        return this.convertData(data, `${time}${kJmSecret}`)
+        throw lastErr ?? 'Network request failed'
     }
 
     async dailyCheckIn(isTask = false) {
@@ -329,17 +386,20 @@ class JM extends ComicSource {
             }
             const uid = this.loadData("uid")
             if (!uid) {
+                if (isTask) return
                 throwError("Invalid uid, please login again")
             }
             const checkRecordRes = await this.get(`${this.baseUrl}/daily?user_id=${uid}`)
             const checkRecord = JSON.parse(checkRecordRes)
             if (!('daily_id' in checkRecord)) {
+                if (isTask) return
                 throwError("Invalid daily_id, check-in failed")
             }
             const daily_id = checkRecord.daily_id
             const checkResultRes = await this.post(`${this.baseUrl}/daily_chk`, `user_id=${uid}&daily_id=${daily_id}`)
             const checkResult = JSON.parse(checkResultRes)
             if (!checkResult.msg) {
+                if (isTask) return
                 throwError("Invalid check-in result, check-in failed")
             }
             UI.showMessage(checkResult.msg)
@@ -375,7 +435,8 @@ class JM extends ComicSource {
          */
         logout: () => {
             for (let url of JM.apiDomains) {
-                Network.deleteCookies(url)
+                const fullUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`
+                Network.deleteCookies(fullUrl)
             }
         },
 
@@ -429,17 +490,18 @@ class JM extends ComicSource {
                     let title = e["title"]
                     let type = e.type
                     let id = e.id.toString()
+                    let viewParam = `promote_${id}`
                     if (type === 'category_id') {
-                        id = e.slug
+                        viewParam = e.slug
                     }
                     if (['library', 'novels'].includes(type)) {
                         continue
                     }
-                    let comics = e.content.map((e) => this.parseComic(e))
+                    let comics = (e.content || []).map((e) => this.parseComic(e))
                     result.push({
                         title: e.title,
                         comics: comics,
-                        viewMore: `category:${title}@${id}`
+                        viewMore: `category:${title}@${viewParam}`
                     })
                 }
 
@@ -548,7 +610,7 @@ class JM extends ComicSource {
                 itemType: "search",
             },
             {
-                name: "特殊PLAY",
+                name: "其他標籤",
                 type: "fixed",
                 categories: ['CG', '重口', '獵奇', '非H', '血腥暴力', '站長推薦'],
                 itemType: "search",
@@ -569,22 +631,44 @@ class JM extends ComicSource {
          * @returns {Promise<{comics: Comic[], maxPage: number}>}
          */
         load: async (category, param, options, page) => {
+            if (!page) page = 1
+            if (param && String(param).startsWith("promote_")) {
+                const promoteId = encodeURIComponent(String(param).substring(8))
+                let res = await this.get(`${this.baseUrl}/promote_list?id=${promoteId}&page=${page}`)
+                let data = JSON.parse(res)
+                let list = data.list || data.content || []
+                let total = Number(data.total) || list.length
+                let maxPage = Math.max(1, Math.ceil(total / 30))
+                let comics = list.map((e) => this.parseComic(e))
+                return {
+                    comics: comics,
+                    maxPage: maxPage
+                }
+            }
             if (category !== "每週必看") {
                 param ??= category
                 param = encodeURIComponent(param)
-                let res = await this.get(`${this.baseUrl}/categories/filter?o=${options[0]}&c=${param}&page=${page}`)
+                const order = (options && options[0]) ? options[0] : "mr"
+                let res = await this.get(`${this.baseUrl}/categories/filter?o=${order}&c=${param}&page=${page}`)
                 let data = JSON.parse(res)
-                let total = data.total
-                let maxPage = Math.ceil(total / 80)
-                let comics = data.content.map((e) => this.parseComic(e))
+                let total = Number(data.total) || 0
+                let maxPage = Math.max(1, Math.ceil(total / 80))
+                let comics = (data.content || []).map((e) => this.parseComic(e))
                 return {
                     comics: comics,
                     maxPage: maxPage
                 }
             } else {
-                let res = await this.get(`${this.baseUrl}/week/filter?id=${options[0]}&type=${options[1]}&page=0`)
+                let weekId = options && options[0]
+                let weekType = (options && options[1]) || "manga"
+                if (!weekId) {
+                    let wRes = await this.get(`${this.baseUrl}/week`)
+                    let wData = JSON.parse(wRes)
+                    weekId = wData?.categories?.[0]?.id
+                }
+                let res = await this.get(`${this.baseUrl}/week/filter?id=${weekId}&type=${weekType}&page=${Math.max(0, page - 1)}`)
                 let data = JSON.parse(res)
-                let comics = data.list.map((e) => this.parseComic(e))
+                let comics = (data.list || []).map((e) => this.parseComic(e))
                 return {
                     comics: comics,
                     maxPage: 1
@@ -598,6 +682,9 @@ class JM extends ComicSource {
          * @return {Promise<{options: string[], label?: string}[]>} - return a list of option group, each group contains a list of options
          */
         optionLoader: async (category, param) => {
+            if (param && String(param).startsWith("promote_")) {
+                return []
+            }
             if (category !== "每週必看") {
                 return [
                     {
@@ -831,7 +918,7 @@ class JM extends ComicSource {
                 title: data.name,
                 cover: this.getCoverUrl(id),
                 description: data.description,
-                likesCount: Number(data.likes),
+                likesCount: parseInt(data.likes, 10) || 0,
                 chapters: chapters,
                 tags: {
                     "Author": author,
@@ -869,13 +956,11 @@ class JM extends ComicSource {
          */
         onImageLoad: (url, comicId, epId) => {
             const scrambleId = 220980
-            let pictureName = "";
-            for (let i = url.length - 1; i >= 0; i--) {
-                if (url[i] === '/') {
-                    pictureName = url.substring(i + 1, url.length - 5);
-                    break;
-                }
-            }
+            const cleanPath = String(url).split('?')[0]
+            const slashIdx = cleanPath.lastIndexOf('/')
+            const fileName = slashIdx >= 0 ? cleanPath.substring(slashIdx + 1) : cleanPath
+            const dotIdx = fileName.lastIndexOf('.')
+            const pictureName = dotIdx > 0 ? fileName.substring(0, dotIdx) : fileName
             epId = Number(epId);
             let num = 0
             if(epId < scrambleId) {
@@ -900,7 +985,9 @@ class JM extends ComicSource {
                 num = remainder * 2 + 2
             }
             if (num <= 1) {
-                return {}
+                return {
+                    headers: this.getImgHeaders()
+                }
             }
             return {
                 headers: this.getImgHeaders(),

@@ -7,7 +7,7 @@ class Ehentai extends ComicSource {
     // unique id of the source
     key = "ehentai"
 
-    version = "1.2.0"
+    version = "1.2.1"
 
     minAppVersion = "1.5.3"
 
@@ -58,15 +58,20 @@ class Ehentai extends ComicSource {
         }
         this.saveData("lastEventTime", newTime);
         const document = new HtmlDocument(res.body);
-        const eventPane = document.getElementById("eventpane");
-        if (eventPane == null) {
-            return;
+        try {
+            const eventPane = document.getElementById("eventpane");
+            if (eventPane == null) {
+                return;
+            }
+            const ps = eventPane.querySelectorAll("div > p");
+            const dawnInfo = ps.length > 1 ? ps[1] : null;
+            if (dawnInfo == null) {
+                return;
+            }
+            UI.showMessage(dawnInfo.text);
+        } finally {
+            document.dispose();
         }
-        const dawnInfo = eventPane.querySelector("div > p:nth-child(2)");
-        if (dawnInfo == null) {
-            return;
-        }
-        UI.showMessage(dawnInfo.text);
     }
 
     // [Optional] account related
@@ -248,6 +253,9 @@ class Ehentai extends ComicSource {
             }
             throw "Failed to load page"
         }
+        if (res.body.includes("This IP address has been") && res.body.includes("banned")) {
+            throw "Your IP address has been banned"
+        }
         let document = new HtmlDocument(res.body);
         let galleries = [];
 
@@ -380,6 +388,7 @@ class Ehentai extends ComicSource {
 
         let nextButton = document.querySelector("a#dnext");
         let next = nextButton?.attributes["href"]
+        document.dispose()
 
         return {
             comics: galleries,
@@ -445,6 +454,7 @@ class Ehentai extends ComicSource {
 
     /// category comic loading related
     categoryComics = {
+        load: async () => ({ comics: [], maxPage: 1 }),
         ranking: {
             // For a single option, use `-` to separate the value and text, left for value, right for text
             options: [
