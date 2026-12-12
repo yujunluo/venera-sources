@@ -5,7 +5,7 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.1.9";
+  version = "1.2.0";
 
   minAppVersion = "1.0.0";
 
@@ -326,7 +326,10 @@ class Baozi extends ComicSource {
   /// 搜索
   search = {
     load: async (keyword, options, page) => {
-      let res = await Network.get(`${this.baseUrl}/search?q=${keyword}`);
+      let res = await Network.get(
+        `${this.baseUrl}/search?q=${encodeURIComponent(keyword || "")}`,
+        this._headers
+      );
       if (res.status !== 200) {
         throw "Invalid status code: " + res.status;
       }
@@ -549,30 +552,56 @@ class Baozi extends ComicSource {
     },
     loadEp: async (comicId, epId) => {
       const images = [];
+      const seenUrls = new Set();
+      const seenPages = new Set();
+      const cdnSetting = this.loadSetting("cdn_domains") || "";
+      const qualitySetting = this.loadSetting("image_quality") ?? "";
 
-      // App版链接
-      let currentPageUrl = `https://appcn.baozimh.com/baozimhapp/comic/chapter/${comicId}/0_${epId}.html`;
+      let currentPageUrl = `${this.baseUrl}/comic/chapter/${comicId}/0_${epId}.html`;
+      const subPageRegex = new RegExp(`/0_${epId}_\\d+\\.html(?:[?#]|$)`);
 
-      const res = await Network.get(currentPageUrl, this._headers);
-      if (res.status !== 200) {
-        throw `Invalid status code: ${res.status}`;
+      for (let guard = 0; guard < 20 && currentPageUrl && !seenPages.has(currentPageUrl); guard++) {
+        seenPages.add(currentPageUrl);
+        const res = await Network.get(currentPageUrl, this._headers);
+        if (res.status !== 200) {
+          if (images.length > 0) break;
+          throw `Invalid status code: ${res.status}`;
+        }
+
+        const doc = new HtmlDocument(res.body);
+        const itemNodes = doc.querySelectorAll(
+          ".comic-contain .comic-contain__item, .comic-contain amp-img"
+        );
+        for (const item of itemNodes) {
+          let imgUrl =
+            item?.attributes?.["data-src"] || item?.attributes?.["src"];
+          if (!imgUrl || imgUrl.includes("/cover/")) continue;
+          const match = imgUrl.match(
+            /^(https?:\/\/)?([^/\s:]+)(:\d+)?(\/[a-z]comic\/.*)/
+          );
+          if (match) {
+            const proto = match[1] || "https://";
+            const domain = cdnSetting === "" ? match[2] : cdnSetting;
+            imgUrl = `${proto}${domain}${qualitySetting}${match[4]}`;
+          }
+          if (!seenUrls.has(imgUrl)) {
+            seenUrls.add(imgUrl);
+            images.push(imgUrl);
+          }
+        }
+
+        const nextHref =
+          doc.querySelector("a#next-chapter")?.attributes?.["href"] || "";
+        doc.dispose();
+        if (nextHref && subPageRegex.test(nextHref)) {
+          currentPageUrl = nextHref.startsWith("http")
+            ? nextHref
+            : `${this.baseUrl}${nextHref.startsWith("/") ? "" : "/"}${nextHref}`;
+        } else {
+          break;
+        }
       }
 
-      const doc = new HtmlDocument(res.body);
-
-      // 解析当前页图片(App 版)
-      const imageNodes = doc.querySelectorAll(".comic-contain > .chapter-img");
-      imageNodes.forEach((imgNode) => {
-        let imgUrl = imgNode.querySelector(".comic-contain__item")?.attributes?.["data-src"];
-        if (imgUrl) {
-          const match = imgUrl.match(/^(https?:\/\/)?([^/\s:]+)(:\d+)?(\/[a-z]comic\/.*)/);
-          if (match) {
-            const domain = this.loadSetting("cdn_domains") === "" ? match[2] : this.loadSetting("cdn_domains");
-            imgUrl = `${match[1]}${domain}${this.loadSetting("image_quality")}${match[4]}`;
-          }
-          images.push(imgUrl);
-        }
-      });
       return { images: images };
     },
     // 图片 CDN 防盗链：请求带来源站 Referer 与浏览器 UA，

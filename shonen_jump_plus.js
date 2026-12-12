@@ -1,7 +1,7 @@
 class ShonenJumpPlus extends ComicSource {
   name = "少年ジャンプ＋";
   key = "shonen_jump_plus";
-  version = "1.1.2";
+  version = "1.1.3";
   minAppVersion = "1.2.1";
   url = "https://yujunluo.github.io/venera-sources/shonen_jump_plus.js";
 
@@ -9,7 +9,15 @@ class ShonenJumpPlus extends ComicSource {
   bearerToken = null;
   userAccountId = null;
   tokenExpiry = 0;
-  latestVersion = "4.0.24";
+  latestVersion = "4.0.44";
+
+  settings = {
+    show_paid_chapters: {
+      title: "显示无法免费阅读的付费章节",
+      type: "switch",
+      default: false,
+    },
+  };
 
   get headers() {
     return {
@@ -25,21 +33,27 @@ class ShonenJumpPlus extends ComicSource {
     let result = "";
     const chars = "0123456789abcdef";
     for (let i = 0; i < 16; i++) {
-      result += chars[randomInt(0, chars.length - 1)];
+      const idx =
+        (typeof randomInt === "function"
+          ? randomInt(0, chars.length - 1)
+          : null) ?? Math.floor(Math.random() * chars.length);
+      result += chars[idx];
     }
     return result;
   }
 
   async init() {
-    const url = "https://apps.apple.com/jp/app/id875750302";
-
-    const resp = await Network.get(url);
-
-    const match = resp.body.match(/whats-new__latest__version">[^<]*?([\d.]+)</);
-
-    if (match && match[1]) {
-      this.latestVersion = match[1];
-    }
+    try {
+      const url = "https://itunes.apple.com/lookup?id=875750302&country=jp";
+      const resp = await Network.get(url);
+      if (resp.status === 200 && resp.body) {
+        const parsed = JSON.parse(resp.body);
+        const ver = parsed?.results?.[0]?.version;
+        if (typeof ver === "string" && /^\d+\.\d+(?:\.\d+)*$/.test(ver.trim())) {
+          this.latestVersion = ver.trim();
+        }
+      }
+    } catch (_) {}
   }
 
   explore = [
@@ -51,17 +65,14 @@ class ShonenJumpPlus extends ComicSource {
 
         const response = await this.graphqlRequest("HomeCacheable", {});
 
-        if (!response || !response.data || !response.data.homeSections) {
-          throw "Cannot fetch home sections";
-        }
-
-        const sections = response.data.homeSections;
+        const sections = response?.data?.homeSections || [];
         const dailyRankingSection = sections.find((section) =>
           section.__typename === "DailyRankingSection"
         );
 
         if (!dailyRankingSection || !dailyRankingSection.dailyRankings) {
-          throw "Cannot fetch daily ranking data";
+          const fallback = await this.search.load("ジャンプ", [], 1);
+          return { "注目作品": fallback.comics || [] };
         }
 
         const dailyRanking = dailyRankingSection.dailyRankings.find((ranking) =>
@@ -165,19 +176,33 @@ class ShonenJumpPlus extends ComicSource {
       const seriesData = await this.fetchSeriesDetail(id);
       const episodes = await this.fetchEpisodes(id);
 
-      const { chapters, latestPublishAt } = episodes.reduce(
-        (acc, ep) => ({
-          chapters: {
-            ...acc.chapters,
-            [ep.databaseId]: ep.title || "",
-          },
-          latestPublishAt:
-            ep.publishedAt && ep.publishedAt > acc.latestPublishAt
-              ? ep.publishedAt
-              : acc.latestPublishAt,
-        }),
-        { chapters: {}, latestPublishAt: "" },
-      );
+      const showPaid = !!this.loadSetting("show_paid_chapters");
+      const freeChapters = {};
+      const allChapters = {};
+      let latestPublishAt = "";
+      for (const ep of episodes) {
+        if (!ep || !ep.databaseId) continue;
+        if (ep.publishedAt && ep.publishedAt > latestPublishAt) {
+          latestPublishAt = ep.publishedAt;
+        }
+        const p = ep.purchaseInfo;
+        const canReadFree =
+          !p ||
+          p.isFree ||
+          p.hasPurchased ||
+          p.hasRented ||
+          p.purchasableViaOnetimeFree ||
+          (p.rentable && !p.unitPrice);
+        const epTitle = ep.title || "";
+        allChapters[ep.databaseId] = canReadFree ? epTitle : `❌ ${epTitle}`;
+        if (canReadFree) {
+          freeChapters[ep.databaseId] = epTitle;
+        }
+      }
+      const chapters =
+        showPaid || Object.keys(freeChapters).length === 0
+          ? allChapters
+          : freeChapters;
 
       const maxDate = latestPublishAt > seriesData.openAt
         ? latestPublishAt
@@ -407,7 +432,17 @@ const GraphQLQueries = {
     `query SeriesDetailEpisodeList($id: String!, $episodeOffset: Int, $episodeFirst: Int, $episodeSort: ReadableProductSorting) {
         series(databaseId: $id) {
             episodes: readableProducts(types: [EPISODE], first: $episodeFirst, offset: $episodeOffset, sort: $episodeSort) {
-                edges { node { databaseId title publishedAt } }
+                edges {
+                    node {
+                        ... on Episode {
+                            databaseId title publishedAt
+                            purchaseInfo {
+                                isFree hasPurchased hasRented
+                                purchasableViaOnetimeFree rentable unitPrice
+                            }
+                        }
+                    }
+                }
             }
         }
     }`,

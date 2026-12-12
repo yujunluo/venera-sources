@@ -24,7 +24,7 @@
         "name": "包子漫画",
         "fileName": "baozi.js",
         "key": "baozi",
-        "version": "1.1.9",
+        "version": "1.2.0",
         "url": "https://yujunluo.github.io/venera-sources/baozi.js"
     },
     {
@@ -60,7 +60,7 @@
         "name": "禁漫天堂",
         "fileName": "jm.js",
         "key": "jm",
-        "version": "1.4.1",
+        "version": "1.4.2",
         "description": "禁漫天堂漫畫源, 不能使用時請嘗試切換分流",
         "url": "https://yujunluo.github.io/venera-sources/jm.js"
     },
@@ -68,7 +68,7 @@
         "name": "MangaDex",
         "fileName": "manga_dex.js",
         "key": "manga_dex",
-        "version": "1.2.0",
+        "version": "1.2.1",
         "description": "Forum login and comments are supported.",
         "url": "https://yujunluo.github.io/venera-sources/manga_dex.js"
     },
@@ -76,7 +76,7 @@
         "name": "少年ジャンプ＋",
         "fileName": "shonen_jump_plus.js",
         "key": "shonen_jump_plus",
-        "version": "1.1.2",
+        "version": "1.1.3",
         "url": "https://yujunluo.github.io/venera-sources/shonen_jump_plus.js"
     },
     {
@@ -90,7 +90,7 @@
         "name": "漫画柜",
         "fileName": "manhuagui.js",
         "key": "ManHuaGui",
-        "version": "1.2.1",
+        "version": "1.2.2",
         "url": "https://yujunluo.github.io/venera-sources/manhuagui.js"
     },
     {
@@ -118,21 +118,21 @@
         "name": "カドコミ",
         "fileName": "comic_walker.js",
         "key": "comic_walker",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "url": "https://yujunluo.github.io/venera-sources/comic_walker.js"
     },
     {
         "name": "GoDa漫画",
         "fileName": "goda.js",
         "key": "goda",
-        "version": "1.2.3",
+        "version": "1.2.4",
         "url": "https://yujunluo.github.io/venera-sources/goda.js"
     },
     {
         "name": "18漫画",
         "fileName": "mh18.js",
         "key": "mh18",
-        "version": "2.0.0",
+        "version": "2.0.1",
         "url": "https://yujunluo.github.io/venera-sources/mh18.js"
     },
     {
@@ -146,7 +146,7 @@
         "name": "漫画人",
         "fileName": "manhuaren.js",
         "key": "manhuaren",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "url": "https://yujunluo.github.io/venera-sources/manhuaren.js"
     },
     {

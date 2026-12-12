@@ -4,7 +4,7 @@ class ManHuaGui extends ComicSource {
 
   key = "ManHuaGui";
 
-  version = "1.2.1";
+  version = "1.2.2";
 
   minAppVersion = "1.4.0";
 
@@ -76,7 +76,7 @@ class ManHuaGui extends ComicSource {
     return true;
   }
 
-  async getHtml(url) {
+  async getRawHtml(url) {
     let mhg_cookie = this.loadData("mhg_cookie");
     let headers = {
       accept:
@@ -96,13 +96,18 @@ class ManHuaGui extends ComicSource {
       "upgrade-insecure-requests": "1",
       Referer: "https://www.manhuagui.com/",
       "Referrer-Policy": "strict-origin-when-cross-origin",
-      cookie: mhg_cookie
     };
+    if (mhg_cookie) headers.cookie = mhg_cookie;
     let res = await Network.get(url, headers);
     if (res.status !== 200) {
       throw "Invalid status code: " + res.status;
     }
-    let document = new HtmlDocument(res.body);
+    return res.body;
+  }
+
+  async getHtml(url) {
+    let body = await this.getRawHtml(url);
+    let document = new HtmlDocument(body);
     return document;
   }
   parseSimpleComic(e) {
@@ -152,7 +157,6 @@ class ManHuaGui extends ComicSource {
       cover: simple.cover,
       description: simple.description,
       tags,
-      author,
     });
   }
   /**
@@ -786,16 +790,17 @@ class ManHuaGui extends ComicSource {
      * @returns {Promise<{comics: Comic[], maxPage: number}>}
      */
     load: async (keyword, options, page) => {
+      const kw = encodeURIComponent(keyword || "");
       let url = ""
-      if (options[0]) {
+      if (options && options[0]) {
         let type = options[0].split("-")[0];
           if (type == '0') {
-              url = `${this.baseUrl}/s/${keyword}_p${page}.html`;
+              url = `${this.baseUrl}/s/${kw}_p${page}.html`;
           } else{
-            url = `${this.baseUrl}/s/${keyword}_o${type}_p${page}.html`;
+            url = `${this.baseUrl}/s/${kw}_o${type}_p${page}.html`;
           }
       }else{
-          url = `${this.baseUrl}/s/${keyword}_p${page}.html`;
+          url = `${this.baseUrl}/s/${kw}_p${page}.html`;
       }
       let document = await this.getHtml(url);
       
@@ -1034,8 +1039,18 @@ class ManHuaGui extends ComicSource {
      */
     loadEp: async (comicId, epId) => {
       let url = `${this.baseUrl}/comic/${comicId}/${epId}.html`;
-      let document = await this.getHtml(url);
-      let script = document.querySelectorAll("script")[4].innerHTML;
+      let rawHtml = await this.getRawHtml(url);
+      let script = null;
+      const scripts = rawHtml.match(/<script[^>]*>([\s\S]*?)<\/script>/gi) || [];
+      for (const s of scripts) {
+        if (s.includes("}(") && (s.includes("p,a,c,k,e,d") || s.includes("\\x65\\x76\\x61\\x6c"))) {
+          script = s.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "");
+          break;
+        }
+      }
+      if (!script) {
+        throw "无法提取漫画柜章节图片脚本";
+      }
       let infos = this.getImgInfos(script);
 
       let imgDomain = `https://us.hamreus.com`;

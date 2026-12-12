@@ -4,7 +4,7 @@ class ManHuaRen extends ComicSource {
 
     key = "manhuaren"
 
-    version = "1.0.0"
+    version = "1.0.1"
 
     minAppVersion = "1.6.0"
 
@@ -682,16 +682,15 @@ class ManHuaRen extends ComicSource {
          * @returns {Promise<{images: string[]}>}
          */
         loadEp: async (comicId, epId) => {
-            let url = `${epId}/`;
+            let url = epId.endsWith('/') ? epId : `${epId}/`;
             let res = await Network.get(url, this._buildHeaders());
             if (res.status !== 200) throw new Error('获取章节内容失败: ' + res.status);
-            let html = res.body;
-            let document = new HtmlDocument(html);
-            let scripts = document.querySelectorAll("script");
+            let html = res.body || '';
             let script = null;
-            for (let s of scripts) {
-                if (s.innerHTML.includes('eval(function(p,a,c,k,e,d)')) {
-                    script = s.innerHTML;
+            const scriptBlocks = html.match(/<script[^>]*>([\s\S]*?)<\/script>/gi) || [];
+            for (const block of scriptBlocks) {
+                if (block.includes('eval(function(p,a,c,k,e,d)')) {
+                    script = block.replace(/^<script[^>]*>/i, '').replace(/<\/script>$/i, '');
                     break;
                 }
             }

@@ -116,7 +116,7 @@ class Goda extends ComicSource {
   // 源唯一标识
   key = "goda"
 
-  version = "1.2.3"
+  version = "1.2.4"
 
   minAppVersion = "1.4.0"
 
@@ -127,7 +127,7 @@ class Goda extends ComicSource {
     domains: {
       title: "域名",
       type: "input",
-      default: "godamh.com"
+      default: "baozimh.org"
     },
     api: {
       title: "API域名",
@@ -142,15 +142,27 @@ class Goda extends ComicSource {
   }
 
   get baseUrl() {
-    return `https://${this.loadSetting("domains")}`;
+    const d = (this.loadSetting("domains") || this.settings.domains.default)
+      .trim()
+      .replace(/^https?:\/\//i, "")
+      .replace(/\/+$/, "");
+    return `https://${d}`;
   }
 
   get apiUrl() {
-    return `https://${this.loadSetting("api")}/api/v2`;
+    const d = (this.loadSetting("api") || this.settings.api.default)
+      .trim()
+      .replace(/^https?:\/\//i, "")
+      .replace(/\/+$/, "");
+    return `https://${d}/api/v2`;
   }
 
   get imageUrl() {
-    return `https://${this.loadSetting("image")}`;
+    const d = (this.loadSetting("image") || this.settings.image.default)
+      .trim()
+      .replace(/^https?:\/\//i, "")
+      .replace(/\/+$/, "");
+    return `https://${d}`;
   }
 
   get headers() {
@@ -364,7 +376,7 @@ class Goda extends ComicSource {
   /// 搜索相关
   search = {
     load: async (keyword, options, page) => {
-      const res = await Network.get(`${this.baseUrl}/s/${keyword}?page=${page}`, this.headers);
+      const res = await Network.get(`${this.baseUrl}/s/${encodeURIComponent(keyword || "")}?page=${page}`, this.headers);
       if (res.status !== 200) {
         throw `Invalid status code: ${res.status}`;
       }
@@ -386,6 +398,11 @@ class Goda extends ComicSource {
 
   /// 单部漫画相关
   comic = {
+    onImageLoad: (url) => {
+      return {
+        headers: this.headers
+      }
+    },
     onThumbnailLoad: (url) => {
       return {
         headers: this.headers

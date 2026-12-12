@@ -1,23 +1,37 @@
 class ComicWalker extends ComicSource {
   name = "カドコミ";
   key = "comic_walker";
-  version = "1.0.1";
+  version = "1.0.2";
   minAppVersion = "1.6.0";
   url = "https://yujunluo.github.io/venera-sources/comic_walker.js";
 
   api_key = "ytBrdQ2ZYdRQguqEusVLxQVUgakNnVht";
 
-  latestVersion = "1.4.13";
+  latestVersion = "1.7.0";
 
   api_base = "https://mobileapp.comic-walker.com";
 
-  get headers() {
-    const headers = {
+  settings = {
+    show_paid_chapters: {
+      title: "显示无法免费阅读的付费章节",
+      type: "switch",
+      default: false,
+    },
+  };
+
+  _refreshPromise = null;
+  _versionSynced = false;
+
+  get baseApiHeaders() {
+    return {
       "X-API-Environment-Key": this.api_key,
       "User-Agent": `BookWalkerApp/${this.latestVersion} (Android 13)`,
-      "Host": "mobileapp.comic-walker.com",
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
     };
+  }
+
+  get headers() {
+    const headers = this.baseApiHeaders;
     const token = this.loadData("token");
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
@@ -25,70 +39,132 @@ class ComicWalker extends ComicSource {
     return headers;
   }
 
-  async refreshToken() {
-    const res = await this.request(
-      `${this.api_base}/v1/users`,
-      this.headers,
-      "POST",
-    );
-
-    this.saveData("token", res.resources.access_token);
-    return res.resources.access_token;
+  async syncLatestVersion(force = false) {
+    if (this._versionSynced && !force) return this.latestVersion;
+    try {
+      const itunesApi =
+        "https://itunes.apple.com/lookup?bundleId=jp.co.bookwalker.cwapp.ios&country=jp";
+      const resp = await Network.get(itunesApi);
+      if (resp.status === 200 && resp.body) {
+        const parsed = JSON.parse(resp.body);
+        const ver = parsed?.results?.[0]?.version || parsed?.version;
+        if (typeof ver === "string" && /^\d+\.\d+(?:\.\d+)*$/.test(ver.trim())) {
+          this.latestVersion = ver.trim();
+          this._versionSynced = true;
+        }
+      }
+    } catch (_) {
+      // Fall back to built-in latestVersion if Apple lookup is unreachable.
+    }
+    return this.latestVersion;
   }
 
-  async request(url, headers, method = "GET", data) {
-    let response;
+  async refreshToken() {
+    if (this._refreshPromise) {
+      return this._refreshPromise;
+    }
+    this._refreshPromise = (async () => {
+      let resp = await Network.post(
+        `${this.api_base}/v1/users`,
+        this.baseApiHeaders,
+        "{}",
+      );
+      if (resp.status !== 200 && resp.body) {
+        let errJson = null;
+        try {
+          errJson = JSON.parse(resp.body);
+        } catch (_) {}
+        if (errJson?.code === "upgrade_required") {
+          await this.syncLatestVersion(true);
+          resp = await Network.post(
+            `${this.api_base}/v1/users`,
+            this.baseApiHeaders,
+            "{}",
+          );
+        }
+      }
+      if (resp.status !== 200) {
+        throw new Error(`ComicWalker auth failed: HTTP ${resp.status}`);
+      }
+      const data = JSON.parse(resp.body);
+      const accessToken = data?.resources?.access_token;
+      if (!accessToken) {
+        throw new Error("ComicWalker auth failed: missing access_token");
+      }
+      this.saveData("token", accessToken);
+      return accessToken;
+    })();
+
+    try {
+      return await this._refreshPromise;
+    } finally {
+      this._refreshPromise = null;
+    }
+  }
+
+  async _sendOnce(url, headers, method, data) {
+    const payload =
+      data !== undefined && data !== null && typeof data !== "string"
+        ? JSON.stringify(data)
+        : data;
     if (method === "GET") {
-      response = await Network.get(url, headers);
-    } else if (method === "POST") {
-      response = await Network.post(url, headers, data);
-    } else {
-      throw new Error(`Unsupported method: ${method}`);
+      return await Network.get(url, headers);
     }
-    if (
-      response.status === 204
-    ) {
-      return response;
+    if (method === "POST") {
+      return await Network.post(url, headers, payload ?? "{}");
     }
-    response = JSON.parse(response.body);
-    if (
-      response.code === "invalid_request_parameter" ||
-      response.code === "free_daily_reward_quota_exceeded" ||
-      response.code === "unauthorized"
+    throw new Error(`Unsupported method: ${method}`);
+  }
+
+  async request(url, _headers, method = "GET", data) {
+    if (!this.loadData("token")) {
+      await this.refreshToken();
+    }
+    let raw = await this._sendOnce(url, this.headers, method, data);
+    if (raw.status === 204) {
+      return raw;
+    }
+
+    let parsed = null;
+    try {
+      parsed = raw.body ? JSON.parse(raw.body) : {};
+    } catch (_) {
+      throw new Error(`ComicWalker API HTTP ${raw.status}`);
+    }
+
+    if (parsed?.code === "upgrade_required") {
+      await this.syncLatestVersion(true);
+      await this.refreshToken();
+      raw = await this._sendOnce(url, this.headers, method, data);
+      if (raw.status === 204) return raw;
+      parsed = JSON.parse(raw.body);
+    } else if (
+      raw.status === 401 ||
+      parsed?.code === "unauthorized" ||
+      parsed?.code === "invalid_token" ||
+      parsed?.code === "token_expired" ||
+      parsed?.code === "free_daily_reward_quota_exceeded"
     ) {
       await this.refreshToken();
-      if (method === "GET") {
-        response = await Network.get(url, this.headers);
-      } else if (method === "POST") {
-        response = await Network.post(url, this.headers, data);
-      } else {
-        throw new Error(`Unsupported method: ${method}`);
-      }
-      if (
-        response.status === 204
-      ) {
-        return response;
-      }
-      response = JSON.parse(response.body);
+      raw = await this._sendOnce(url, this.headers, method, data);
+      if (raw.status === 204) return raw;
+      parsed = JSON.parse(raw.body);
     }
-    return response;
+
+    if (raw.status >= 400) {
+      throw new Error(
+        parsed?.message || parsed?.code || `ComicWalker HTTP ${raw.status}`,
+      );
+    }
+    return parsed;
   }
 
   async init() {
-    const itunes_api = "https://itunes.apple.com/lookup?bundleId=jp.co.bookwalker.cwapp.ios&country=jp";
-
-    const resp = await Network.get(itunes_api);
-
-    if (resp.status == 200) {
-      const response = JSON.parse(resp.body);
-      this.latestVersion = response.version;
-    }
-
+    await this.syncLatestVersion();
     try {
       await this.refreshToken();
     } catch (_) {
-      // The anonymous token service may be temporarily unavailable.
-      // Defer the failure until a request actually needs authentication.
+      // Defer failure until an actual request needs authentication.
     }
   }
 
@@ -101,51 +177,43 @@ class ComicWalker extends ComicSource {
           `${this.api_base}/v2/screens/home`,
           this.headers,
         );
-
+        const resources = res?.resources || {};
         const result = {};
 
-        const newArrivals = res.resources.new_arrival_comics.map((item) =>
+        const mapComicItem = (item) =>
           new Comic({
-            id: item.id,
-            title: item.title,
-            cover: item.thumbnail_1x1 || "",
+            id: item.id || item.comic_id,
+            title: item.title || "",
+            cover:
+              item.thumbnail_1x1 ||
+              item.thumbnail_16x9 ||
+              item.image_url ||
+              "",
             tags: item.comic_labels?.map((l) => l.name) || [],
-          }),
-        );
-        result["今日の更新"] = newArrivals;
+          });
 
-        const attention = res.resources.attention_comics.map((item) =>
-          new Comic({
-            id: item.comic_id,
-            title: item.title,
-            cover: item.image_url || "",
-            tags: item.comic_labels?.map((l) => l.name) || [],
-          }),
-        );
-        result["注目作品"] = attention;
-
-        for (const pickup of res.resources.pickup_comics) {
-            const comics = pickup.comics.map((item) =>
-                new Comic({
-                    id: item.id,
-                    title: item.title,
-                    cover: item.thumbnail_1x1 || "",
-                    tags: item.comic_labels?.map((l) => l.name) || [],
-                }),
-            );
-            result[pickup.name] = comics;
+        if (Array.isArray(resources.new_arrival_comics) && resources.new_arrival_comics.length) {
+          result["今日の更新"] = resources.new_arrival_comics.map(mapComicItem);
         }
-
-        const newSerialization = res.resources.new_serialization_comics.map((item) =>
-            new Comic({
-                id: item.id,
-                title: item.title,
-                cover: item.thumbnail_1x1 || "",
-                tags: item.comic_labels?.map((l) => l.name) || [],
-            }),
-        );
-        result["新連載"] = newSerialization;
-
+        if (Array.isArray(resources.trend_comics) && resources.trend_comics.length) {
+          result["急上昇ランキング"] = resources.trend_comics.map(mapComicItem);
+        }
+        if (Array.isArray(resources.attention_comics) && resources.attention_comics.length) {
+          result["注目作品"] = resources.attention_comics.map(mapComicItem);
+        }
+        if (Array.isArray(resources.kadocomi_original_comics) && resources.kadocomi_original_comics.length) {
+          result["カドコミオリジナル"] = resources.kadocomi_original_comics.map(mapComicItem);
+        }
+        if (Array.isArray(resources.new_serialization_comics) && resources.new_serialization_comics.length) {
+          result["新連載"] = resources.new_serialization_comics.map(mapComicItem);
+        }
+        if (Array.isArray(resources.pickup_comics)) {
+          for (const pickup of resources.pickup_comics) {
+            if (pickup?.name && Array.isArray(pickup.comics) && pickup.comics.length) {
+              result[pickup.name] = pickup.comics.map(mapComicItem);
+            }
+          }
+        }
 
         return result;
       },
@@ -154,33 +222,33 @@ class ComicWalker extends ComicSource {
 
   search = {
     load: async (keyword, _, page) => {
+      const p = page || 1;
       const res = await this.request(
-        `${this.api_base}/v1/search/comics?keyword=${keyword}&limit=20&offset=${
-          (page - 1) * 20
-        }`,
+        `${this.api_base}/v1/search/comics?keyword=${encodeURIComponent(
+          keyword || "",
+        )}&limit=20&offset=${(p - 1) * 20}`,
         this.headers,
       );
 
-      const comics = res.resources.map((item) =>
-        new Comic({
-          id: item.id,
-          title: item.title,
-          cover: item.thumbnail_1x1 || "",
-          tags: [
-            ...(item.authors?.map((a) => a.name) || []),
-            ...(item.comic_labels?.map((l) => l.name) || []),
-          ],
-        })
+      const list = Array.isArray(res?.resources) ? res.resources : [];
+      const comics = list.map(
+        (item) =>
+          new Comic({
+            id: item.id,
+            title: item.title,
+            cover: item.thumbnail_1x1 || item.thumbnail_16x9 || "",
+            tags: [
+              ...(item.authors?.map((a) => a.name) || []),
+              ...(item.comic_labels?.map((l) => l.name) || []),
+            ],
+          }),
       );
-      const pageInfo = {
-        hasNextPage: res.resources.length === 20,
-        endCursor: null,
-      };
+      const hasNextPage = list.length === 20;
 
       return {
         comics,
-        maxPage: pageInfo.hasNextPage ? (page || 1) + 1 : (page || 1),
-        endCursor: pageInfo.endCursor,
+        maxPage: hasNextPage ? p + 1 : p,
+        endCursor: null,
       };
     },
   };
@@ -226,18 +294,22 @@ class ComicWalker extends ComicSource {
         });
       }
 
-      const chapters = new Map();
+      const showPaid = !!this.loadSetting("show_paid_chapters");
+      const freeChapters = new Map();
+      const allChapters = new Map();
       for (const ep of episodes.resources) {
-        let canRent = false;
-        const plans = (ep.plans || []).filter((plan) =>
-      plan.type !== "paid"
+        const plans = (ep.plans || []).filter(
+          (plan) => plan.type !== "paid" && plan.type !== "daily_video_free",
         );
-        if (Array.isArray(plans) && plans.length > 0) {
-      canRent = true;
-        }
+        const canRent = Array.isArray(plans) && plans.length > 0;
         const title = canRent ? ep.title : `❌ ${ep.title}`;
-        chapters.set(ep.id, title);
+        allChapters.set(ep.id, title);
+        if (canRent) {
+          freeChapters.set(ep.id, ep.title);
+        }
       }
+      const chapters =
+        showPaid || freeChapters.size === 0 ? allChapters : freeChapters;
 
       return new ComicDetails({
         title: detail.title,
@@ -257,20 +329,20 @@ class ComicWalker extends ComicSource {
         `${this.api_base}/v1/episodes/${epId}`,
         this.headers,
       );
-      const plans = (detail.plans || []).filter((plan) =>
-        // plan.type !== "daily_video_free" &&
-        plan.type !== "paid"
+      const plans = (detail.plans || []).filter(
+        (plan) => plan.type !== "paid" && plan.type !== "daily_video_free",
       );
-      if (
-        !Array.isArray(plans) ||
-        plans.length === 0
-      ) {
-        throw new Error("No available rental plans after filtering");
+      if (!Array.isArray(plans) || plans.length === 0) {
+        throw new Error("该章节为付费或广告解锁专属章节，匿名模式无法阅读");
       }
-      console.log(plans);
-      const freePlan = plans.find((plan) => plan.type === "free");
+      const freePlan = plans.find(
+        (plan) => plan.type === "free" || plan.type === "limited_time_free",
+      );
       if (!freePlan) {
-        const plan = plans[randomInt(0, plans.length - 1)];
+        const plan =
+          plans.find((p) => p.type === "first_time_free") ||
+          plans.find((p) => p.type === "daily_reward") ||
+          plans[0];
         await this.request(
           `${this.api_base}/v1/users/me/rental_episodes`,
           this.headers,
@@ -282,10 +354,12 @@ class ComicWalker extends ComicSource {
         `${this.api_base}/v1/screens/comics/${comicId}/episodes/${epId}/viewer`,
         this.headers,
       );
-      const manuscripts = res.resources.manuscripts || [];
+      const manuscripts = res?.resources?.manuscripts || [];
       return {
         images: manuscripts.map((m) =>
-          `${m.drm_image_url}&drm_hash=${m.drm_hash}`
+          m.drm_hash
+            ? `${m.drm_image_url}${m.drm_image_url.includes("?") ? "&" : "?"}drm_hash=${encodeURIComponent(m.drm_hash)}`
+            : m.drm_image_url,
         ),
       };
     },
@@ -296,59 +370,55 @@ class ComicWalker extends ComicSource {
       const drmHashMatch = url.match(/[?&]drm_hash=([^&]+)/);
       if (drmHashMatch) {
         drm_hash = decodeURIComponent(drmHashMatch[1]);
-        cleanUrl = url.replace(/([?&])drm_hash=[^&]+(&)?/, (match, p1, p2) => {
-          if (p2) return p1;
-          return "";
-        }).replace(/[?&]$/, "");
+        cleanUrl = url
+          .replace(/([?&])drm_hash=[^&]+(&)?/, (match, p1, p2) => (p2 ? p1 : ""))
+          .replace(/[?&]$/, "");
       }
-      cleanUrl = cleanUrl.replace(/([?&])weight=[^&]+(&)?/, (match, p1, p2) => {
-        if (p2) return p1;
-        return "";
-      }).replace(/[?&]$/, "");
+      cleanUrl = cleanUrl
+        .replace(/([?&])weight=[^&]+(&)?/, (match, p1, p2) => (p2 ? p1 : ""))
+        .replace(/[?&]$/, "");
+      cleanUrl = cleanUrl
+        .replace(/([?&])height=[^&]+(&)?/, (match, p1, p2) => (p2 ? p1 : ""))
+        .replace(/[?&]$/, "");
 
-      cleanUrl = cleanUrl.replace(/([?&])height=[^&]+(&)?/, (match, p1, p2) => {
-        if (p2) return p1;
-        return "";
-      }).replace(/[?&]$/, "");
+      const cdnHeaders = {
+        "User-Agent": `BookWalkerApp/${this.latestVersion} (Android 13)`,
+      };
+      if (!drm_hash) {
+        return {
+          url: cleanUrl,
+          headers: cdnHeaders,
+        };
+      }
 
       if (drm_hash.length < 2) {
-        throw new Error(
-          "drm_hash must be at least 2 characters long",
-        );
+        throw new Error("drm_hash must be at least 2 characters long");
       }
-      var version = drm_hash.slice(0, 2);
+      const version = drm_hash.slice(0, 2);
       if (version !== "01") {
         throw new Error("Unsupported version: " + version);
       }
-      var key_part = drm_hash.slice(2);
+      const key_part = drm_hash.slice(2);
       if (key_part.length < 16) {
-        throw new Error(
-          "Key part must be 16 characters long (8 hex numbers)",
-        );
+        throw new Error("Key part must be 16 characters long (8 hex numbers)");
       }
-      var key = [];
-      for (var i = 0; i < 8; i++) {
-        key.push(parseInt(key_part.slice(i * 2, i * 2 + 2), 16));
+      const keyArray = [];
+      for (let i = 0; i < 8; i++) {
+        keyArray.push(parseInt(key_part.slice(i * 2, i * 2 + 2), 16));
       }
 
-      const keyArray = key;
-      const onResponseScript = `
-        function onResponse(buffer) {
-          var key = [${keyArray.join(',')}];
-          var view = new Uint8Array(buffer);
-          for (var i = 0; i < view.length; i++) {
-        view[i] ^= key[i % key.length];
-          }
-          return buffer;
-        }
-        onResponse;
-      `;
       return {
         url: cleanUrl,
-        headers: this.headers,
-        onResponse: async (buffer)  => {
-          return await compute(onResponseScript, buffer);
-        }
+        headers: cdnHeaders,
+        onResponse: (buffer) => {
+          const view = ArrayBuffer.isView(buffer)
+            ? new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength)
+            : new Uint8Array(buffer);
+          for (let i = 0; i < view.length; i++) {
+            view[i] ^= keyArray[i & 7];
+          }
+          return view.buffer;
+        },
       };
     },
 

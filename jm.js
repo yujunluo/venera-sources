@@ -7,7 +7,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.1"
+    version = "1.4.2"
 
     minAppVersion = "1.5.0"
 
@@ -21,11 +21,13 @@ class JM extends ComicSource {
     dailyCheckInInProgress = false
 
     static fallbackServers = [
-        "www.cdntwice.org",
-        "www.cdnsha.org",
-        "www.cdnaspa.cc",
-        "www.cdnntr.cc",
+        "www.cdnutc.club",
+        "www.cdnutc.cc",
+        "www.cdngwc.net",
+        "www.cdngwc.club",
     ];
+
+    static apiDomains = [...JM.fallbackServers];
 
     static imageUrl = "https://cdn-msp.jmapinodeudzn.net"
 
@@ -36,8 +38,12 @@ class JM extends ComicSource {
     }
 
     get baseUrl() {
-        let index = parseInt(this.loadSetting('apiDomain')) - 1
-        return `https://${JM.apiDomains[index]}`
+        const domains = (Array.isArray(JM.apiDomains) && JM.apiDomains.length > 0)
+            ? JM.apiDomains
+            : JM.fallbackServers;
+        let index = (parseInt(this.loadSetting('apiDomain')) || 1) - 1;
+        if (index < 0 || index >= domains.length) index = 0;
+        return `https://${domains[index]}`;
     }
 
     get imageUrl() {
@@ -118,7 +124,9 @@ class JM extends ComicSource {
 
     async init() {
         if (this.loadSetting('refreshDomainsOnStart')) await this.refreshApiDomains(false)
-        this.refreshImgUrl(false)
+        try {
+            await this.refreshImgUrl(false)
+        } catch (_) {}
     }
 
     /**
@@ -184,7 +192,7 @@ class JM extends ComicSource {
      * @param showMessage {boolean}
      */
     async refreshImgUrl(showMessage) {
-        let index = this.loadSetting('imageStream')
+        let index = this.loadSetting('imageStream') || '1'
         let res = await this.get(
             `${this.baseUrl}/setting?app_img_shunt=${index}&express=`
         )
@@ -662,7 +670,8 @@ class JM extends ComicSource {
             keyword = keyword.trim()
             keyword = encodeURIComponent(keyword)
             keyword = keyword.replace(/%20/g, '+')
-            let url = `${this.baseUrl}/search?search_query=${keyword}&o=${options[0]}`
+            const order = (options && options[0]) ? String(options[0]).split('-')[0] : 'mr'
+            let url = `${this.baseUrl}/search?search_query=${keyword}&o=${order}`
             if(page > 1) {
                 url += `&page=${page}`
             }

@@ -19,7 +19,7 @@ class MH18 extends ComicSource {
 
     key = "mh18"
 
-    version = "2.0.0"
+    version = "2.0.1"
 
     minAppVersion = "1.6.3"
 
@@ -70,9 +70,13 @@ class MH18 extends ComicSource {
         return "";
     }
 
-    /* 从 style="background-image:url('...')" 里取图 */
+    /* 从 data-bg / data-src 或 style="background-image:url('...')" 里取图 */
     bgImage(node) {
         if (!node) return "";
+        const dataBg = node.attributes?.["data-bg"] || node.attributes?.["data-src"];
+        if (dataBg && !String(dataBg).startsWith("data:")) {
+            return this.absolute(dataBg);
+        }
         const style = String(node.attributes?.style || "");
         const m = style.match(/url\(['"]?([^'")]+)['"]?\)/i);
         return this.absolute(m ? m[1] : "");
@@ -202,10 +206,15 @@ class MH18 extends ComicSource {
         optionList: [],
     }
 
-    metaVal(doc, label) {
+    metaVal(doc, label, iconClass) {
         for (const item of doc.querySelectorAll(".meta-item")) {
             const name = this.text(item.querySelector(".label"));
-            if (name.indexOf(label) === 0) return this.text(item.querySelector(".val"));
+            if (name && name.indexOf(label) === 0) {
+                return this.text(item.querySelector(".val"));
+            }
+            if (iconClass && item.querySelector("i." + iconClass)) {
+                return this.text(item.querySelector(".val"));
+            }
         }
         return "";
     }
@@ -221,10 +230,10 @@ class MH18 extends ComicSource {
         try {
             title = this.text(doc.querySelector("h1.detail-title"));
             cover = this.bgImage(doc.querySelector(".detail-cover"));
-            author = this.metaVal(doc, "作者");
-            status = this.metaVal(doc, "状态");
-            update = this.metaVal(doc, "更新");
-            const cat = this.metaVal(doc, "分类");
+            author = this.metaVal(doc, "作者", "fa-user");
+            status = this.metaVal(doc, "状态", "fa-circle-play");
+            update = this.metaVal(doc, "更新", "fa-clock");
+            const cat = this.metaVal(doc, "分类", "fa-bookmark");
             const blurb = doc.querySelector(".detail-blurb p") || doc.querySelector(".detail-blurb");
             description = this.text(blurb);
             const tagList = [];
@@ -248,7 +257,8 @@ class MH18 extends ComicSource {
         } finally {
             doc.dispose();
         }
-        if (!title || !chapters.size) throw new Error("漫画详情缺失，站点可能已改版或需要人机验证");
+        if (!title) throw new Error("漫画详情缺失，站点可能已改版或需要人机验证");
+        if (!chapters.size) throw new Error("该作品暂无可用章节");
         return new ComicDetails({
             title: title,
             subtitle: author,
@@ -274,7 +284,13 @@ class MH18 extends ComicSource {
         const images = [];
         try {
             for (const node of doc.querySelectorAll("img")) {
-                const src = this.absolute(node.attributes?.src || node.attributes?.["data-src"]);
+                const rawSrc =
+                    node.attributes?.["data-src"] ||
+                    node.attributes?.["data-original"] ||
+                    node.attributes?.src ||
+                    "";
+                if (!rawSrc || String(rawSrc).startsWith("data:")) continue;
+                const src = this.absolute(rawSrc);
                 if (!src) continue;
                 if (/\/static\//i.test(src) || /loading\.(svg|gif)$/i.test(src)) continue;
                 if (images.indexOf(src) === -1) images.push(src);

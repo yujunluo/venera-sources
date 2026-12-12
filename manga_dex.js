@@ -8,7 +8,7 @@ class MangaDex extends ComicSource {
     // unique id of the source
     key = "manga_dex"
 
-    version = "1.2.0"
+    version = "1.2.1"
 
     minAppVersion = "1.6.0"
 
@@ -16,6 +16,13 @@ class MangaDex extends ComicSource {
     url = "https://yujunluo.github.io/venera-sources/manga_dex.js"
 
     comicsPerPage = 20
+
+    get apiHeaders() {
+        return {
+            "User-Agent": "Venera/1.16.3 (ComicSource; MangaDex)",
+            "Accept": "application/json",
+        }
+    }
 
     api = {
         parseComic: (data) => {
@@ -32,15 +39,17 @@ class MangaDex extends ComicSource {
                     }
                 }
             }
-            let locale = APP.locale
+            let locale = String(APP?.locale || "en")
             let mainTitle = ''
-            let firstTitle = titles[Object.keys(titles)[0]]
+            let firstTitle = titles[Object.keys(titles)[0]] || ''
             if (locale.startsWith('en')) {
-                mainTitle = titles['en'] || titles['ja'] || firstTitle
-            } else if (locale.startsWith('zh_CN')) {
-                mainTitle = titles['zh'] || titles['zh-hk'] || titles['zh-tw'] || titles['ja'] || firstTitle
-            } else if (locale.startsWith('zh_TW')) {
-                mainTitle = titles['zh-hk'] || titles['zh-tw'] || titles['zh'] || titles['ja'] || firstTitle
+                mainTitle = titles['en'] || titles['ja-ro'] || titles['ja'] || firstTitle
+            } else if (locale.startsWith('zh_TW') || locale.startsWith('zh_HK')) {
+                mainTitle = titles['zh-hk'] || titles['zh-tw'] || titles['zh'] || titles['ja'] || titles['en'] || firstTitle
+            } else if (locale.startsWith('zh')) {
+                mainTitle = titles['zh'] || titles['zh-hk'] || titles['zh-tw'] || titles['ja'] || titles['en'] || firstTitle
+            } else {
+                mainTitle = titles[locale] || titles['en'] || titles['ja'] || firstTitle
             }
             let tags = []
             for (let tag of data['attributes']['tags']) {
@@ -102,7 +111,7 @@ class MangaDex extends ComicSource {
             if (page && page > 1) {
                 popularUrl += `&offset=${(page - 1) * this.comicsPerPage}`
             }
-            let res = await fetch(popularUrl)
+            let res = await fetch(popularUrl, { headers: this.apiHeaders })
             let data = await res.json()
             let total = data['total']
             let maxPage = Math.ceil(total / this.comicsPerPage)
@@ -126,7 +135,7 @@ class MangaDex extends ComicSource {
             if (page && page > 1) {
                 recentUrl += `&offset=${(page - 1) * this.comicsPerPage}`
             }
-            let res = await fetch(recentUrl)
+            let res = await fetch(recentUrl, { headers: this.apiHeaders })
             let data = await res.json()
             let total = data['total']
             let maxPage = Math.ceil(total / this.comicsPerPage)
@@ -152,7 +161,7 @@ class MangaDex extends ComicSource {
             if (page && page > 1) {
                 updatedUrl += `&offset=${(page - 1) * this.comicsPerPage}`
             }
-            let res = await fetch(updatedUrl)
+            let res = await fetch(updatedUrl, { headers: this.apiHeaders })
             let data = await res.json()
             let total = data['total']
             let maxPage = Math.ceil(total / this.comicsPerPage)
@@ -327,7 +336,7 @@ class MangaDex extends ComicSource {
             }
 
             let url = `https://api.mangadex.org/manga?${params.join("&")}`
-            let res = await fetch(url)
+            let res = await fetch(url, { headers: this.apiHeaders })
             if (!res.ok) {
                 throw new Error("Network response was not ok")
             }
@@ -383,24 +392,35 @@ class MangaDex extends ComicSource {
          * @param page {number}
          * @returns {Promise<{comics: Comic[], maxPage: number}>}
          */
-        load: async (keyword, options, page) => {
+        load: async (keyword, options = [], page = 1) => {
+            const parseOption = (option, fallback) => {
+                if (option === undefined || option === null || option === "") {
+                    return fallback
+                }
+                let value = String(option).split("-")[0]
+                return value || fallback
+            }
+            const sortOption = parseOption(options?.[0], "any")
+            const ratingOption = parseOption(options?.[1], "any")
+            const statusOption = parseOption(options?.[2], "any")
+
             let order = ""
-            if (options[0] !== "any") {
+            if (sortOption !== "any") {
                 order = {
                     "popular": `order[followedCount]=desc&`,
                     "recent": `order[createdAt]=desc&`,
                     "updated": `order[latestUploadedChapter]=desc&`,
                     "rating": `order[rating]=desc&`,
                     "follows": `order[followedCount]=desc&`
-                }[options[0]]
+                }[sortOption] || ""
             }
             let contentRating = ""
-            if (options[1] !== "any") {
-                contentRating = `contentRating[]=${options[1]}&`
+            if (ratingOption !== "any" && ["safe", "suggestive", "erotica", "pornographic"].includes(ratingOption)) {
+                contentRating = `contentRating[]=${encodeURIComponent(ratingOption)}&`
             }
             let status = ""
-            if (options[2] !== "any") {
-                status = `status[]=${options[2]}&`
+            if (statusOption !== "any" && ["ongoing", "completed", "hiatus", "cancelled"].includes(statusOption)) {
+                status = `status[]=${encodeURIComponent(statusOption)}&`
             }
             let url = `https://api.mangadex.org/manga?` +
                 `includes[]=cover_art&` +
@@ -454,9 +474,9 @@ class MangaDex extends ComicSource {
                 }
                 keyword = reformated.join(" ")
                 if (keyword !== "")
-                    url += `&title=${keyword}`
+                    url += `&title=${encodeURIComponent(keyword)}`
             }
-            let res = await fetch(url)
+            let res = await fetch(url, { headers: this.apiHeaders })
             if (!res.ok) {
                 throw new Error("Network response was not ok")
             }
@@ -517,7 +537,7 @@ class MangaDex extends ComicSource {
     /// single comic related
     comic = {
         getComic: async (id) => {
-            let res = await fetch(`https://api.mangadex.org/manga/${id}?includes[]=cover_art&includes[]=artist&includes[]=author`)
+            let res = await fetch(`https://api.mangadex.org/manga/${id}?includes[]=cover_art&includes[]=artist&includes[]=author`, { headers: this.apiHeaders })
             if (!res.ok) {
                 throw new Error("Network response was not ok")
             }
@@ -533,12 +553,15 @@ class MangaDex extends ComicSource {
             let latest = null
             while (true) {
                 let url = `https://api.mangadex.org/manga/${id}/feed?limit=500&offset=${offset}&order[chapter]=asc&order[updatedAt]=asc`
-                let res = await fetch(url)
+                let res = await fetch(url, { headers: this.apiHeaders })
                 if (!res.ok) {
                     throw new Error("Network response was not ok")
                 }
                 let data = await res.json()
                 for (let chapter of data['data'] || []) {
+                if (chapter['attributes']?.['externalUrl'] && !(chapter['attributes']?.['pages'] > 0)) {
+                    continue
+                }
                 let id = chapter['id']
                 let chapterId = chapter['attributes']['chapter'] ?? "Oneshot"
                 let title = chapter['attributes']['title']
@@ -591,7 +614,7 @@ class MangaDex extends ComicSource {
             return labels[normalized] || normalized.toUpperCase()
         },
         getStats: async (id) => {
-            let res = await fetch(`https://api.mangadex.org/statistics/manga/${id}`)
+            let res = await fetch(`https://api.mangadex.org/statistics/manga/${id}`, { headers: this.apiHeaders })
             if (!res.ok) {
                 throw new Error("Network response was not ok")
             }
@@ -630,7 +653,7 @@ class MangaDex extends ComicSource {
                 cover: comic.cover,
                 tags: {
                     "Tags": comic.tags,
-                    "Status": comic.status,
+                    "Status": comic.status ? [comic.status] : [],
                     "Authors": comic.authors,
                     "Artists": comic.artists,
                 },
@@ -666,7 +689,7 @@ class MangaDex extends ComicSource {
             if (!epId) {
                 throw new Error("No chapter id provided")
             }
-            let res = await fetch(`https://api.mangadex.org/at-home/server/${epId}`)
+            let res = await fetch(`https://api.mangadex.org/at-home/server/${epId}`, { headers: this.apiHeaders })
             if (!res.ok) {
                 throw new Error("Network response was not ok")
             }
