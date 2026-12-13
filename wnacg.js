@@ -44,7 +44,7 @@ class Wnacg extends ComicSource {
     // unique id of the source
     key = "wnacg"
 
-    version = "1.0.10"
+    version = "1.0.11"
 
     tags = ["S级", "18+", "直连"]
 
@@ -98,6 +98,15 @@ class Wnacg extends ComicSource {
         if (domains.length != 0) Wnacg.domains = domains
     }
 
+    get requestHeaders() {
+        return {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            "Accept-Language": "zh-TW,zh;q=0.9,zh-CN;q=0.8,en;q=0.7",
+            "Referer": `${this.baseUrl}/`,
+        }
+    }
+
     // [Optional] account related
     account = {
         /**
@@ -110,18 +119,30 @@ class Wnacg extends ComicSource {
             let res = await Network.post(
                 `${this.baseUrl}/users-check_login.html`,
                 {
-                    'content-type': 'application/x-www-form-urlencoded'
+                    ...this.requestHeaders,
+                    'content-type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest',
                 },
                 `login_name=${encodeURIComponent(account)}&login_pass=${encodeURIComponent(pwd)}`
             )
             if (res.status !== 200) {
                 throw __wbHttpErr(res, '登录失败')
             }
-            let json = JSON.parse(res.body)
-            if (json['html'].includes('登錄成功')) {
+            let json
+            try {
+                json = JSON.parse(res.body)
+            } catch (_) {
+                if (typeof res.body === 'string' && (res.body.includes('登錄成功') || res.body.includes('登录成功'))) {
+                    return 'ok'
+                }
+                throw '登录响应异常：当前分流域名可能被拦截，请在源设置中切换分流域名后重试'
+            }
+            const htmlMsg = String(json['html'] || json['msg'] || '')
+            if (htmlMsg.includes('登錄成功') || htmlMsg.includes('登录成功') || json['ret'] === true || json['code'] === 0) {
                 return 'ok'
             }
-            throw '登录失败：绅士漫画账号或密码错误'
+            const cleanMsg = htmlMsg.replace(/<[^>]+>/g, '').trim()
+            throw cleanMsg ? `登录失败：${cleanMsg}` : '登录失败：绅士漫画账号或密码错误'
         },
 
         /**
@@ -150,7 +171,7 @@ class Wnacg extends ComicSource {
         let domains = []
 
         try {
-            let res = await Network.get(url, {})
+            let res = await Network.get(url, this.requestHeaders)
             if (res.status == 200) {
                 let html = res.body
                 let document = new HtmlDocument(html)
@@ -225,15 +246,23 @@ class Wnacg extends ComicSource {
     }
 
     parseComic(c) {
-        let link = c.querySelector("div.pic_box > a").attributes["href"];
-        let id = RegExp("(?<=-aid-)[0-9]+").exec(link)[0];
-        let image =
-            c.querySelector("div.pic_box > a > img").attributes["src"];
-        image = `https:${image}`;
-        let name = c.querySelector("div.info > div.title > a").text;
-        let info = c.querySelector("div.info > div.info_col").text.trim();
-        info = info.replaceAll('\n', '');
-        info = info.replaceAll('\t', '');
+        let linkEl = c.querySelector("div.pic_box > a");
+        if (!linkEl) return null;
+        let link = linkEl.attributes["href"] || "";
+        let idMatch = RegExp("(?<=-aid-)[0-9]+").exec(link);
+        if (!idMatch) return null;
+        let id = idMatch[0];
+        let imgEl = c.querySelector("div.pic_box > a > img");
+        let image = imgEl ? (imgEl.attributes["src"] || imgEl.attributes["data-original"] || "") : "";
+        if (image.startsWith("//")) {
+            image = `https:${image}`;
+        } else if (image.startsWith("/")) {
+            image = `${this.baseUrl}${image}`;
+        }
+        let nameEl = c.querySelector("div.info > div.title > a");
+        let name = nameEl ? nameEl.text.trim() : "";
+        let infoEl = c.querySelector("div.info > div.info_col");
+        let info = infoEl ? infoEl.text.trim().replaceAll('\n', '').replaceAll('\t', '') : "";
         return new Comic({
             id: id,
             title: name,
@@ -276,31 +305,37 @@ class Wnacg extends ComicSource {
              * - for `mixed` type, use param `page` as index. for each index(0-based), return {data: [], maxPage: number?}, data is an array contains Comic[] or {title: string, comics: Comic[], viewMore: string?}
              */
             load: async (page) => {
-                let res = await Network.get(this.baseUrl, {})
+                let res = await Network.get(this.baseUrl, this.requestHeaders)
                 if (res.status !== 200) {
                     throw __wbHttpErr(res)
                 }
                 let document = new HtmlDocument(res.body)
                 let titleBlocks = document.querySelectorAll("div.title_sort");
                 let comicBlocks = document.querySelectorAll("div.bodywrap");
-                if (titleBlocks.length !== comicBlocks.length) {
-                    throw "请求的页码无效或已超出范围"
+                if (titleBlocks.length === 0 || titleBlocks.length !== comicBlocks.length) {
+                    document.dispose()
+                    throw "首页数据解析异常：请尝试切换分流域名或稍后重试"
                 }
                 let result = []
                 for (let i = 0; i < titleBlocks.length; i++) {
-                    let title = titleBlocks[i].querySelector("div.title_h2").text.replaceAll(/\s+/g, '')
-                    let link = titleBlocks[i].querySelector("div.r > a").attributes["href"]
+                    let titleEl = titleBlocks[i].querySelector("div.title_h2")
+                    let linkEl = titleBlocks[i].querySelector("div.r > a")
+                    let title = titleEl ? titleEl.text.replaceAll(/\s+/g, '') : ""
+                    let link = linkEl ? (linkEl.attributes["href"] || "") : ""
                     let comics = []
                     let comicBlock = comicBlocks[i]
                     let comicElements = comicBlock.querySelectorAll("div.gallary_wrap > ul.cc > li")
                     for (let comicElement of comicElements) {
-                        comics.push(this.parseComic(comicElement))
+                        const parsed = this.parseComic(comicElement)
+                        if (parsed) comics.push(parsed)
                     }
-                    result.push({
-                        title: title,
-                        comics: comics,
-                        viewMore: `category:${title}@${link}`
-                    })
+                    if (comics.length > 0) {
+                        result.push({
+                            title: title,
+                            comics: comics,
+                            viewMore: link ? `category:${title}@${link}` : null
+                        })
+                    }
                 }
                 document.dispose()
                 return result
@@ -482,7 +517,7 @@ class Wnacg extends ComicSource {
                 url = `${lr[0]}albums-${lr[1]}`;
             }
 
-            let res = await Network.get(url, {})
+            let res = await Network.get(url, this.requestHeaders)
             if (res.status !== 200) {
                 throw __wbHttpErr(res)
             }
@@ -490,10 +525,15 @@ class Wnacg extends ComicSource {
             let comicElements = document.querySelectorAll("div.grid div.gallary_wrap > ul.cc > li")
             let comics = []
             for (let comicElement of comicElements) {
-                comics.push(this.parseComic(comicElement))
+                const parsed = this.parseComic(comicElement)
+                if (parsed) comics.push(parsed)
             }
             let pagesLink = document.querySelectorAll("div.f_left.paginator > a");
-            let pages = Number(pagesLink[pagesLink.length - 1].text)
+            let pages = 1
+            if (pagesLink.length > 0) {
+                const lastNum = Number(pagesLink[pagesLink.length - 1].text)
+                if (!Number.isNaN(lastNum) && lastNum > 0) pages = lastNum
+            }
             document.dispose()
             return {
                 comics: comics,
@@ -512,7 +552,7 @@ class Wnacg extends ComicSource {
                     url = `${this.baseUrl}/albums-favorite_ranking-page-${page}-type-${option}.html`
                 }
 
-                let res = await Network.get(url, {})
+                let res = await Network.get(url, this.requestHeaders)
                 if (res.status !== 200) {
                     throw __wbHttpErr(res)
                 }
@@ -521,13 +561,15 @@ class Wnacg extends ComicSource {
                 let comicElements = document.querySelectorAll("div.grid div.gallary_wrap > ul.cc > li")
                 let comics = []
                 for (let comicElement of comicElements) {
-                    comics.push(this.parseComic(comicElement))
+                    const parsed = this.parseComic(comicElement)
+                    if (parsed) comics.push(parsed)
                 }
 
                 let pagesLink = document.querySelectorAll("div.f_left.paginator > a")
                 let pages = 1
                 if (pagesLink.length > 0) {
-                    pages = Number(pagesLink[pagesLink.length - 1].text)
+                    const lastNum = Number(pagesLink[pagesLink.length - 1].text)
+                    if (!Number.isNaN(lastNum) && lastNum > 0) pages = lastNum
                 }
 
                 document.dispose()
@@ -553,7 +595,7 @@ class Wnacg extends ComicSource {
             if (page !== 0) {
                 url += `&p=${page}`
             }
-            let res = await Network.get(url, {})
+            let res = await Network.get(url, this.requestHeaders)
             if (res.status !== 200) {
                 throw __wbHttpErr(res)
             }
@@ -561,11 +603,17 @@ class Wnacg extends ComicSource {
             let comicElements = document.querySelectorAll("div.grid div.gallary_wrap > ul.cc > li")
             let comics = []
             for (let comicElement of comicElements) {
-                comics.push(this.parseComic(comicElement))
+                const parsed = this.parseComic(comicElement)
+                if (parsed) comics.push(parsed)
             }
-            let total = document.querySelectorAll("p.result > b")[0].text.replaceAll(',', '')
-            const comicsPerPage = 24
-            let pages = Math.ceil(Number(total) / comicsPerPage)
+            let totalEls = document.querySelectorAll("p.result > b")
+            let pages = comics.length > 0 ? 1 : 0
+            if (totalEls.length > 0) {
+                let total = totalEls[0].text.replaceAll(',', '')
+                const comicsPerPage = 24
+                const computed = Math.ceil(Number(total) / comicsPerPage)
+                if (!Number.isNaN(computed) && computed > 0) pages = computed
+            }
             document.dispose()
             return {
                 comics: comics,
@@ -590,12 +638,13 @@ class Wnacg extends ComicSource {
          */
         addOrDelFavorite: async (comicId, folderId, isAdding, favoriteId) => {
             if (!isAdding) {
-                let res = await Network.get(`${this.baseUrl}/users-fav_del-id-${favoriteId}.html?ajax=true&_t=${randomDouble(0, 1)}`, {})
+                let res = await Network.get(`${this.baseUrl}/users-fav_del-id-${favoriteId}.html?ajax=true&_t=${randomDouble(0, 1)}`, this.requestHeaders)
                 if (res.status !== 200) {
                     throw __wbHttpErr(res, '取消收藏失败')
                 }
             } else {
                 let res = await Network.post(`${this.baseUrl}/users-save_fav-id-${comicId}.html`, {
+                    ...this.requestHeaders,
                     'content-type': 'application/x-www-form-urlencoded'
                 }, `favc_id=${folderId}`)
                 if (res.status !== 200) {
@@ -612,7 +661,7 @@ class Wnacg extends ComicSource {
          * @returns {Promise<{folders: {[p: string]: string}, favorited: string[]}>} - `folders` is a map of folder id to folder name, `favorited` is a list of folder id which contains the comic
          */
         loadFolders: async (comicId) => {
-            let res = await Network.get(`${this.baseUrl}/users-addfav-id-210814.html`, {})
+            let res = await Network.get(`${this.baseUrl}/users-addfav-id-210814.html`, this.requestHeaders)
             if (res.status !== 200) {
                 throw __wbHttpErr(res, '加载收藏夹目录失败')
             }
@@ -634,6 +683,7 @@ class Wnacg extends ComicSource {
          */
         addFolder: async (name) => {
             let res = await Network.post(`${this.baseUrl}/users-favc_save-id.html`, {
+                ...this.requestHeaders,
                 'content-type': 'application/x-www-form-urlencoded'
             }, `favc_name=${encodeURIComponent(name)}`)
             if (res.status !== 200) {
@@ -647,7 +697,7 @@ class Wnacg extends ComicSource {
          * @returns {Promise<void>} - return any value to indicate success
          */
         deleteFolder: async (folderId) => {
-            let res = await Network.get(`${this.baseUrl}/users-favclass_del-id-${folderId}.html?ajax=true&_t=${randomDouble()}`, {})
+            let res = await Network.get(`${this.baseUrl}/users-favclass_del-id-${folderId}.html?ajax=true&_t=${randomDouble()}`, this.requestHeaders)
             if (res.status !== 200) {
                 throw __wbHttpErr(res, '删除收藏夹失败')
             }
@@ -662,7 +712,7 @@ class Wnacg extends ComicSource {
          */
         loadComics: async (page, folder) => {
             let url = `${this.baseUrl}/users-users_fav-page-${page}-c-${folder}.html.html`
-            let res = await Network.get(url, {})
+            let res = await Network.get(url, this.requestHeaders)
             if (res.status !== 200) {
                 throw __wbHttpErr(res)
             }
@@ -707,7 +757,7 @@ class Wnacg extends ComicSource {
          */
         loadInfo: async (id) => {
             // Force a stable chapter order/layout instead of using the website's saved preference.
-            let res = await Network.get(`${this.baseUrl}/photos-index-page-1-aid-${id}.html?order=asc&mode=list`, {})
+            let res = await Network.get(`${this.baseUrl}/photos-index-page-1-aid-${id}.html?order=asc&mode=list`, this.requestHeaders)
             if (res.status !== 200) {
                 throw __wbHttpErr(res)
             }
@@ -747,7 +797,7 @@ class Wnacg extends ComicSource {
                         page++
                         document.dispose()
                         document = null
-                        let chapterRes = await Network.get(`${this.baseUrl}/photos-index-page-${page}-aid-${id}.html?order=asc&mode=list`, {})
+                        let chapterRes = await Network.get(`${this.baseUrl}/photos-index-page-${page}-aid-${id}.html?order=asc&mode=list`, this.requestHeaders)
                         if (chapterRes.status !== 200) {
                             throw __wbHttpErr(chapterRes)
                         }
@@ -779,7 +829,7 @@ class Wnacg extends ComicSource {
          */
         loadThumbnails: async (id, next) => {
             next = next || '1'
-            let res = await Network.get(`${this.baseUrl}/photos-index-page-${next}-aid-${id}.html`, {});
+            let res = await Network.get(`${this.baseUrl}/photos-index-page-${next}-aid-${id}.html`, this.requestHeaders);
             if (res.status !== 200) {
                 throw __wbHttpErr(res)
             }
@@ -812,7 +862,7 @@ class Wnacg extends ComicSource {
         loadEp: async (comicId, epId) => {
             // Venera Reader 在无章节模式 (chapters == null) 下会传入 epId = "0"，不能直接用 epId || comicId！
             const targetAid = (epId && epId !== "0") ? epId : comicId;
-            let res = await Network.get(`${this.baseUrl}/photos-gallery-aid-${targetAid}.html`, {})
+            let res = await Network.get(`${this.baseUrl}/photos-gallery-aid-${targetAid}.html`, this.requestHeaders)
             if (res.status !== 200) {
                 throw __wbHttpErr(res)
             }
