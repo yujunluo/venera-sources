@@ -457,5 +457,12 @@
     "key": "toonspace",
     "version": "1.0.0",
     "url": "https://yujunluo.github.io/venera-sources/toonspace.js"
+  },
+  {
+    "name": "Swarm",
+    "fileName": "swarm_comic.js",
+    "key": "swarm_comic",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/swarm_comic.js"
   }
 ]
