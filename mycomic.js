@@ -52,11 +52,6 @@ function buildPageHeaders(referer) {
     if (referer) {
         h["Referer"] = referer;
     }
-    if (BROWSER_PROFILE.secChUa) {
-        h["Sec-Ch-Ua"] = BROWSER_PROFILE.secChUa;
-        h["Sec-Ch-Ua-Mobile"] = BROWSER_PROFILE.secChUaMobile;
-        h["Sec-Ch-Ua-Platform"] = BROWSER_PROFILE.secChUaPlatform;
-    }
     return h;
 }
 
@@ -255,7 +250,7 @@ class MyComic extends ComicSource {
 
     key = "mycomic";
 
-    version = "1.1.3";
+    version = "1.1.4";
 
     tags = ["S级", "日漫"];
 
