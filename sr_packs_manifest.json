@@ -178,101 +178,77 @@
       "targetSoCs": "Snapdragon 8 Gen 1 / 8+ Gen 1 / 7+ Gen 2 (SM84xx/SM7475)"
     },
     {
-      "fileName": "model_medium_v1.zip",
-      "sizeBytes": 49849217,
-      "uncompressedBytes": 53773278,
-      "sha256": "5901d618b15958dfe8ae18d4086fe971b67bbea8af9bae9449b26868a43b76d0",
+      "fileName": "npu_fast_fp16_v2.zip",
+      "sizeBytes": 2956000,
+      "uncompressedBytes": 5465868,
+      "sha256": "8e2e6645505295de8eddcc9c0edcfff594fbf1c4ff0863cb03aeaa9e59a7c26e",
       "entries": [
         {
-          "name": "medium_2x.onnx",
-          "uncompressedBytes": 17907793,
-          "compressedBytes": 16631100,
-          "sha256": "ae51a75956d323edb7c066f59871dcad3e1df27a8fefdd7a9527e0a0d5ebe0b7"
+          "name": "fast_2x_v2.onnx",
+          "uncompressedBytes": 2691100,
+          "compressedBytes": 1455367,
+          "sha256": "aa8f22f00bcd59150b2001386d9a6c21dcae1fbf8e4125f16f0fa164d18a973b"
         },
         {
-          "name": "medium_2x.param",
-          "uncompressedBytes": 35531,
-          "compressedBytes": 3479,
-          "sha256": "c30aa6db947f128cb4f5121a2afb073f00e410fa3537b40ef35bec4c9e1b749b"
+          "name": "fast_4x_v2.onnx",
+          "uncompressedBytes": 2774768,
+          "compressedBytes": 1500399,
+          "sha256": "022996b6070492795b2175a177f847143f987ddb14207f83b8013c4c33d5e1f9"
+        }
+      ],
+      "tier": "fast",
+      "models": [
+        "fast_2x",
+        "fast_4x"
+      ]
+    },
+    {
+      "fileName": "model_medium_v2.zip",
+      "sizeBytes": 49842899,
+      "uncompressedBytes": 54042123,
+      "sha256": "26096b344570483f2059640fce096a244a73f46ed5a5921ec669414adc4bdf7c",
+      "entries": [
+        {
+          "name": "medium_2x_v2.onnx",
+          "uncompressedBytes": 18043865,
+          "compressedBytes": 16624709,
+          "sha256": "69b2ab83ebdece6736d109696be665a3833891f0748c18f28ebd98968cdd3f0a"
         },
         {
-          "name": "medium_2x.bin",
-          "uncompressedBytes": 8943588,
-          "compressedBytes": 8289790,
-          "sha256": "a2245a2ca1fd5a712cfa93ba6687bc89fcc8b8f8b259cd46dc192940a6e10efb"
+          "name": "medium_2x_v2.param",
+          "uncompressedBytes": 35060,
+          "compressedBytes": 3480,
+          "sha256": "d59ed24045cf107f907884effa55dcf2855b2c7f58d563fa32bdff5eeb5098f3"
         },
         {
-          "name": "medium_4x.onnx",
-          "uncompressedBytes": 17907432,
-          "compressedBytes": 16630981,
-          "sha256": "fde1a054c79fc151723d8f337417a1410de46b712afc13f80edb3d1ba091eeed"
+          "name": "medium_2x_v2.bin",
+          "uncompressedBytes": 8946188,
+          "compressedBytes": 8296871,
+          "sha256": "3245b6eb0731fd9a0e7fb93e4be91d5199a0d7b1fed18ff700dc3107ee2044e2"
         },
         {
-          "name": "medium_4x.param",
-          "uncompressedBytes": 35434,
-          "compressedBytes": 3451,
-          "sha256": "4ecfbd7a98856817b210049577196063cb47acb34f2dbfd8889606efc5ef12bf"
+          "name": "medium_4x_v2.onnx",
+          "uncompressedBytes": 18038454,
+          "compressedBytes": 16619607,
+          "sha256": "c545bcf6144dd08e72ce6278754a954aa9756cd1e962380f1c5d1595b33570d5"
         },
         {
-          "name": "medium_4x.bin",
+          "name": "medium_4x_v2.param",
+          "uncompressedBytes": 35056,
+          "compressedBytes": 3467,
+          "sha256": "6222f8b2d8a944538612f1f2c81996456ffcc151a1915cb812e7afe32bd81e0d"
+        },
+        {
+          "name": "medium_4x_v2.bin",
           "uncompressedBytes": 8943500,
-          "compressedBytes": 8289770,
-          "sha256": "d34af9be9918d02e2973d9e62eee4aeb35bcc5faf206463be04cb1b4d53d5f03"
+          "compressedBytes": 8294083,
+          "sha256": "46da8eb6ff07528d2a4c4e4baf0738f22a9b9bd32deebacaa83aee1f68dfd2ec"
         }
       ],
       "tier": "medium",
       "models": [
         "medium_2x",
         "medium_4x"
-      ]
-    },
-    {
-      "fileName": "model_ultra_v1.zip",
-      "sizeBytes": 185663539,
-      "uncompressedBytes": 200974250,
-      "sha256": "937a659b05f45f21ee46a87dbff981200d3b4bdb3caec0f49f3c2916dbb7f0b1",
-      "entries": [
-        {
-          "name": "ultra_2x.onnx",
-          "uncompressedBytes": 66928301,
-          "compressedBytes": 61903983,
-          "sha256": "7b50f85b33b504bba00b924fa8e15626476710303f097e7447cf4a8ef340d4c5"
-        },
-        {
-          "name": "ultra_2x.param",
-          "uncompressedBytes": 134489,
-          "compressedBytes": 12029,
-          "sha256": "ee28ca1c10d2cf0da12f251b82279050aeea3d6cffc7efea51d52e6c061871e1"
-        },
-        {
-          "name": "ultra_2x.bin",
-          "uncompressedBytes": 33424608,
-          "compressedBytes": 30915541,
-          "sha256": "398b1d4a48da1445f15a89deb722d4dd259c8b5f4a685b904c38183e8eb691de"
-        },
-        {
-          "name": "ultra_4x.onnx",
-          "uncompressedBytes": 66927940,
-          "compressedBytes": 61903834,
-          "sha256": "c36b376fdbcc559e4eef320d771a050601cf54fb09492c2012ff1ba26bf62b37"
-        },
-        {
-          "name": "ultra_4x.param",
-          "uncompressedBytes": 134392,
-          "compressedBytes": 11999,
-          "sha256": "922f1f1dafb7133de5db79632944e850475b65413a9cf0c12d97bc0811af0897"
-        },
-        {
-          "name": "ultra_4x.bin",
-          "uncompressedBytes": 33424520,
-          "compressedBytes": 30915519,
-          "sha256": "7e63c002ad4a410fd7e81c539f81915a1046fbfea63fc4d5a3500a101ca0f6c1"
-        }
-      ],
-      "tier": "ultra",
-      "models": [
-        "ultra_2x",
-        "ultra_4x"
       ]
     }
   ],
@@ -283,7 +259,7 @@
       "architecture": "SRVGGNetCompact (64ch, 16-block, Zero-PRelu Algebraic Native-2x CRD)",
       "sourceModel": "RealESRGAN-animevideov3-x2 (Exact 48ch->12ch Fold)",
       "paramCount": 618012,
-      "onnxFile": "fast_2x.onnx",
+      "onnxFile": "fast_2x_v2.onnx",
       "ncnnParamFile": "comic_sr_2x.param",
       "ncnnBinFile": "comic_sr_2x.bin",
       "tileIn": 512,
@@ -293,15 +269,17 @@
       "outChannels": 12,
       "interiorLrRange": "16 until 496",
       "goldenMeanRGB": [
-        0.802484,
-        0.806798,
-        0.81397
+        0.802644,
+        0.806942,
+        0.814129
       ],
       "goldenStdRGB": [
-        0.306202,
-        0.306941,
-        0.301985
-      ]
+        0.306265,
+        0.307001,
+        0.302047
+      ],
+      "legacyOnnxFile": "fast_2x.onnx",
+      "onnxIoDtype": "float16"
     },
     "fast_4x": {
       "tier": "fast",
@@ -309,7 +287,7 @@
       "architecture": "SRVGGNetCompact (64ch, 16-block, Zero-PRelu Native-4x CRD)",
       "sourceModel": "RealESRGAN-animevideov3-x4",
       "paramCount": 638784,
-      "onnxFile": "fast_4x.onnx",
+      "onnxFile": "fast_4x_v2.onnx",
       "ncnnParamFile": "comic_sr_4x.param",
       "ncnnBinFile": "comic_sr_4x.bin",
       "tileIn": 512,
@@ -319,88 +297,91 @@
       "outChannels": 48,
       "interiorLrRange": "16 until 496",
       "goldenMeanRGB": [
-        0.803167,
-        0.806791,
-        0.815082
+        0.803325,
+        0.806943,
+        0.815238
       ],
       "goldenStdRGB": [
-        0.307022,
-        0.308424,
-        0.30154
-      ]
+        0.307084,
+        0.308485,
+        0.301602
+      ],
+      "legacyOnnxFile": "fast_4x.onnx",
+      "onnxIoDtype": "float16"
     },
     "medium_2x": {
       "tier": "medium",
       "scale": 2,
-      "architecture": "6B RRDB (64ch, 32ch growth)",
-      "sourceModel": "RealESRGAN_x4plus_anime_6B (Exact 2x Area-Folded 6B RRDB)",
-      "paramCount": 4467779,
-      "onnxFile": "medium_2x.onnx",
-      "ncnnParamFile": "medium_2x.param",
-      "ncnnBinFile": "medium_2x.bin",
-      "tileIn": 192,
+      "architecture": "6B RRDB (64ch, 32ch growth, Pure QNN HTP Single-Partition)",
+      "sourceModel": "RealESRGAN_x4plus_anime_6B (Exact 4x4s2p1 Tail-Folded Pure-HTP 6B RRDB)",
+      "paramCount": 4469123,
+      "onnxFile": "medium_2x_v2.onnx",
+      "ncnnParamFile": "medium_2x_v2.param",
+      "ncnnBinFile": "medium_2x_v2.bin",
+      "onnxIoDtype": "float16",
+      "tileIn": 320,
       "tilePad": 16,
-      "tileCore": 160,
-      "tileOut": 384,
+      "tileCore": 288,
+      "tileOut": 640,
       "outChannels": 3,
-      "interiorHrRange": "32 until 352",
+      "interiorHrRange": "32 until 608",
       "goldenMeanRGB": [
-        0.789538,
-        0.779092,
-        0.737481
+        0.783906,
+        0.797023,
+        0.816486
       ],
       "goldenStdRGB": [
-        0.350207,
-        0.346264,
-        0.362605
+        0.358763,
+        0.332813,
+        0.327559
       ],
       "goldenMeanRGB_hr16": [
-        0.790534,
-        0.780154,
-        0.738888
+        0.792715,
+        0.804518,
+        0.821977
       ],
       "goldenSamples": [
         {
           "y": 44,
           "x": 44,
-          "r": 0.9947,
-          "g": 0.99545,
-          "b": 0.99419
+          "r": 0.99463,
+          "g": 0.99561,
+          "b": 0.99414
         },
         {
           "y": 56,
           "x": 56,
-          "r": 0.9812,
-          "g": 0.98173,
-          "b": 0.98121
+          "r": 0.98193,
+          "g": 0.98242,
+          "b": 0.98193
         },
         {
-          "y": 192,
-          "x": 192,
-          "r": 0.3978,
-          "g": 0.39877,
-          "b": 0.39952
+          "y": 320,
+          "x": 320,
+          "r": 0.16406,
+          "g": 0.77148,
+          "b": 0.33643
         },
         {
-          "y": 336,
+          "y": 592,
           "x": 52,
-          "r": 0.88228,
-          "g": 0.16313,
-          "b": 0.23495
+          "r": 0.97852,
+          "g": 0.97949,
+          "b": 0.979
         },
         {
           "y": 52,
-          "x": 336,
-          "r": 0.01439,
-          "g": 0.01258,
-          "b": 0.01664
+          "x": 592,
+          "r": 0.99951,
+          "g": 0.99756,
+          "b": 0.99707
         },
         {
-          "y": 336,
-          "x": 336,
-          "r": 0.2006,
-          "g": 0.16563,
-          "b": 0.19299
+          "y": 592,
+          "x": 592,
+          "r": 0.979,
+          "g": 0.98047,
+          "b": 0.979
         }
       ],
       "fp16Audit": {
@@ -410,80 +391,81 @@
         "realMangaFp16VsFp32PsnrDb": 67.86,
         "zeroNanInf": true
       },
-      "ncnnVsOnnxPsnrDb": 78.04
+      "ncnnVsOnnxPsnrDb": 67.9
     },
     "medium_4x": {
       "tier": "medium",
       "scale": 4,
-      "architecture": "6B RRDB (64ch, 32ch growth)",
-      "sourceModel": "RealESRGAN_x4plus_anime_6B (Native 4x 6B RRDB)",
+      "architecture": "6B RRDB (64ch, 32ch growth, Pure QNN HTP Single-Partition)",
+      "sourceModel": "RealESRGAN_x4plus_anime_6B (Native 4x Pure-HTP 6B RRDB)",
       "paramCount": 4467779,
-      "onnxFile": "medium_4x.onnx",
-      "ncnnParamFile": "medium_4x.param",
-      "ncnnBinFile": "medium_4x.bin",
-      "tileIn": 192,
+      "onnxFile": "medium_4x_v2.onnx",
+      "ncnnParamFile": "medium_4x_v2.param",
+      "ncnnBinFile": "medium_4x_v2.bin",
+      "onnxIoDtype": "float16",
+      "tileIn": 320,
       "tilePad": 16,
-      "tileCore": 160,
-      "tileOut": 768,
+      "tileCore": 288,
+      "tileOut": 1280,
       "outChannels": 3,
-      "interiorHrRange": "64 until 704",
+      "interiorHrRange": "64 until 1216",
       "goldenMeanRGB": [
-        0.788968,
-        0.778533,
-        0.736886
+        0.78335,
+        0.796521,
+        0.815886
       ],
       "goldenStdRGB": [
-        0.35717,
-        0.353165,
-        0.36918
+        0.365735,
+        0.340213,
+        0.335173
       ],
       "goldenMeanRGB_hr16": [
-        0.790675,
-        0.780402,
-        0.73942
+        0.795974,
+        0.807242,
+        0.823719
       ],
       "goldenSamples": [
         {
           "y": 76,
           "x": 76,
-          "r": 0.98622,
-          "g": 0.98735,
-          "b": 0.98601
+          "r": 0.98682,
+          "g": 0.98828,
+          "b": 0.98682
         },
         {
           "y": 88,
           "x": 88,
-          "r": 0.99449,
-          "g": 0.99529,
-          "b": 0.99384
+          "r": 0.99463,
+          "g": 0.99561,
+          "b": 0.99414
         },
         {
-          "y": 384,
-          "x": 384,
-          "r": 1.0,
-          "g": 1.0,
-          "b": 1.0
+          "y": 640,
+          "x": 640,
+          "r": 0.16394,
+          "g": 0.77148,
+          "b": 0.33643
         },
         {
-          "y": 688,
+          "y": 1200,
           "x": 84,
-          "r": 0.00627,
-          "g": 0.00451,
-          "b": 0.00431
+          "r": 0.98242,
+          "g": 0.9834,
+          "b": 0.98242
         },
         {
           "y": 84,
-          "x": 688,
-          "r": 0.00541,
-          "g": 0.0025,
-          "b": 0.00841
+          "x": 1200,
+          "r": 0.99951,
+          "g": 0.99805,
+          "b": 0.99707
         },
         {
-          "y": 688,
-          "x": 688,
-          "r": 0.97052,
-          "g": 0.97005,
-          "b": 0.96857
+          "y": 1200,
+          "x": 1200,
+          "r": 1.0,
+          "g": 1.0,
+          "b": 1.0
         }
       ],
       "fp16Audit": {
@@ -493,173 +475,7 @@
         "realMangaFp16VsFp32PsnrDb": 64.03,
         "zeroNanInf": true
       },
-      "ncnnVsOnnxPsnrDb": 76.45
-    },
-    "ultra_2x": {
-      "tier": "ultra",
-      "scale": 2,
-      "architecture": "23B RRDB (64ch, 32ch growth)",
-      "sourceModel": "4x-AnimeSharp (Exact 2x Area-Folded 23B RRDB)",
-      "paramCount": 16697987,
-      "onnxFile": "ultra_2x.onnx",
-      "ncnnParamFile": "ultra_2x.param",
-      "ncnnBinFile": "ultra_2x.bin",
-      "tileIn": 160,
-      "tilePad": 16,
-      "tileCore": 128,
-      "tileOut": 320,
-      "outChannels": 3,
-      "interiorHrRange": "32 until 288",
-      "goldenMeanRGB": [
-        0.824667,
-        0.802043,
-        0.796726
-      ],
-      "goldenStdRGB": [
-        0.287068,
-        0.29087,
-        0.297571
-      ],
-      "goldenMeanRGB_hr16": [
-        0.810892,
-        0.786847,
-        0.774552
-      ],
-      "goldenSamples": [
-        {
-          "y": 44,
-          "x": 44,
-          "r": 0.95709,
-          "g": 0.93824,
-          "b": 0.94507
-        },
-        {
-          "y": 56,
-          "x": 56,
-          "r": 0.95539,
-          "g": 0.93869,
-          "b": 0.94232
-        },
-        {
-          "y": 160,
-          "x": 160,
-          "r": 0.953,
-          "g": 0.93946,
-          "b": 0.94384
-        },
-        {
-          "y": 272,
-          "x": 52,
-          "r": 0.89019,
-          "g": 0.27014,
-          "b": 0.30927
-        },
-        {
-          "y": 52,
-          "x": 272,
-          "r": 0.95673,
-          "g": 0.93615,
-          "b": 0.94198
-        },
-        {
-          "y": 272,
-          "x": 272,
-          "r": 0.26708,
-          "g": 0.80074,
-          "b": 0.40373
-        }
-      ],
-      "fp16Audit": {
-        "maxAbsActivation": 34.84,
-        "fp16CeilingLimit": 65504.0,
-        "minFp16VsFp32PsnrDb": 67.05,
-        "realMangaFp16VsFp32PsnrDb": 72.03,
-        "zeroNanInf": true
-      },
-      "ncnnVsOnnxPsnrDb": 85.26
-    },
-    "ultra_4x": {
-      "tier": "ultra",
-      "scale": 4,
-      "architecture": "23B RRDB (64ch, 32ch growth)",
-      "sourceModel": "4x-AnimeSharp (Native 4x 23B RRDB)",
-      "paramCount": 16697987,
-      "onnxFile": "ultra_4x.onnx",
-      "ncnnParamFile": "ultra_4x.param",
-      "ncnnBinFile": "ultra_4x.bin",
-      "tileIn": 160,
-      "tilePad": 16,
-      "tileCore": 128,
-      "tileOut": 640,
-      "outChannels": 3,
-      "interiorHrRange": "64 until 576",
-      "goldenMeanRGB": [
-        0.824667,
-        0.802047,
-        0.796727
-      ],
-      "goldenStdRGB": [
-        0.292297,
-        0.296664,
-        0.303027
-      ],
-      "goldenMeanRGB_hr16": [
-        0.804814,
-        0.781587,
-        0.766073
-      ],
-      "goldenSamples": [
-        {
-          "y": 76,
-          "x": 76,
-          "r": 0.95324,
-          "g": 0.93964,
-          "b": 0.94328
-        },
-        {
-          "y": 88,
-          "x": 88,
-          "r": 0.95751,
-          "g": 0.93815,
-          "b": 0.94563
-        },
-        {
-          "y": 320,
-          "x": 320,
-          "r": 0.95306,
-          "g": 0.9394,
-          "b": 0.94388
-        },
-        {
-          "y": 560,
-          "x": 84,
-          "r": 0.95096,
-          "g": 0.94377,
-          "b": 0.94988
-        },
-        {
-          "y": 84,
-          "x": 560,
-          "r": 0.89389,
-          "g": 0.89919,
-          "b": 0.91327
-        },
-        {
-          "y": 560,
-          "x": 560,
-          "r": 0.1831,
-          "g": 0.77124,
-          "b": 0.3565
-        }
-      ],
-      "fp16Audit": {
-        "maxAbsActivation": 34.84,
-        "fp16CeilingLimit": 65504.0,
-        "minFp16VsFp32PsnrDb": 64.86,
-        "realMangaFp16VsFp32PsnrDb": 71.4,
-        "zeroNanInf": true
-      },
-      "ncnnVsOnnxPsnrDb": 84.79
+      "ncnnVsOnnxPsnrDb": 67.55
     }
   }
 }
