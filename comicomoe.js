@@ -48,7 +48,7 @@ class Comicomoe extends ComicSource {
 
     key = "comicomoe";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
@@ -332,8 +332,9 @@ class Comicomoe extends ComicSource {
         load: async (category, param, options, page) => {
             const p = page || 1;
             const offset = (p - 1) * this.PAGE_SIZE;
-            const sort = (options && options[0]) || "popular";
-            const status = (options && options[1]) || "";
+            const optVal = (v, fallback) => String(v == null ? "" : v).split("-")[0] || fallback;
+            const sort = optVal(options && options[0], "popular");
+            const status = optVal(options && options[1], "");
             const queryParts = [
                 "source=all",
                 "sort=" + encodeURIComponent(sort),
@@ -388,7 +389,7 @@ class Comicomoe extends ComicSource {
             if (!q) throw new Error("请输入搜索关键词");
             const p = page || 1;
             const offset = (p - 1) * this.PAGE_SIZE;
-            const sort = (options && options[0]) || "popular";
+            const sort = String((options && options[0]) || "popular").split("-")[0] || "popular";
             const url = `/api/manga?source=all&q=${encodeURIComponent(q)}&sort=${encodeURIComponent(sort)}&${this.ratingQuery()}&limit=${this.PAGE_SIZE}&offset=${offset}`;
             const res = await this.getJson(url);
             const comics = (res.items || []).map(m => this.dtoToComic(m)).filter(Boolean);

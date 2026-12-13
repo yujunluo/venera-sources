@@ -41,7 +41,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga"
 
-    version = "1.4.8"
+    version = "1.4.9"
 
     tags = ["S级", "综合"]
 
@@ -442,17 +442,24 @@ class CopyManga extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
+            // 选项形如「值-显示名」：取 `-` 之前的值；值前导 `*` 表示降序（转成 `-`）
+            const optVal = (v) => String(v == null ? "" : v).split("-")[0].replace("*", "-");
             let category_url;
             // 分类-排行
             if (category === "排行" || param === "ranking") {
-                category_url = `${this.apiUrl}/api/v3/ranks?limit=30&offset=${(page - 1) * 30}&_update=true&type=1&audience_type=${options[0]}&date_type=${options[1]}`
+                // 排行接口只接受 male/female 与 day/week/month/total 两组枚举，非法值回落到默认
+                let audience = optVal(options[0]);
+                if (!["male", "female"].includes(audience)) audience = "male";
+                let dateType = optVal(options[1]);
+                if (!["day", "week", "month", "total"].includes(dateType)) dateType = "day";
+                category_url = `${this.apiUrl}/api/v3/ranks?limit=30&offset=${(page - 1) * 30}&_update=true&type=1&audience_type=${audience}&date_type=${dateType}`
             } else {
                 // 分类-主题
                 if (category !== undefined && category !== null) {
                     // 若传入category，则转化为对应param
                     param = CopyManga.category_param_dict[category] || "";
                 }
-                options = options.map(e => e.replace("*", "-"))
+                options = options.map(e => optVal(e))
                 category_url = `${this.apiUrl}/api/v3/comics?limit=30&offset=${(page - 1) * 30}&ordering=${options[1]}&theme=${param}&top=${options[0]}`
             }
 
@@ -584,7 +591,7 @@ class CopyManga extends ComicSource {
             else {
                 let q_type = "";
                 if (options && options[0]) {
-                    q_type = options[0];
+                    q_type = String(options[0]).split("-")[0];
                 }
                 keyword = encodeURIComponent(keyword)
                 let search_url = this.loadSetting('search_api') === "webAPI"

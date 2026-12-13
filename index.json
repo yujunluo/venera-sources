@@ -3,7 +3,7 @@
     "name": "拷贝漫画",
     "fileName": "copy_manga.js",
     "key": "copy_manga",
-    "version": "1.4.8",
+    "version": "1.4.9",
     "url": "https://yujunluo.github.io/venera-sources/copy_manga.js"
   },
   {
@@ -17,14 +17,14 @@
     "name": "Komiic",
     "fileName": "komiic.js",
     "key": "Komiic",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "url": "https://yujunluo.github.io/venera-sources/komiic.js"
   },
   {
     "name": "包子漫画",
     "fileName": "baozi.js",
     "key": "baozi",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "url": "https://yujunluo.github.io/venera-sources/baozi.js"
   },
   {
@@ -90,7 +90,7 @@
     "name": "漫画柜",
     "fileName": "manhuagui.js",
     "key": "ManHuaGui",
-    "version": "1.2.5",
+    "version": "1.2.6",
     "url": "https://yujunluo.github.io/venera-sources/manhuagui.js"
   },
   {
@@ -167,7 +167,7 @@
     "name": "热辣漫画",
     "fileName": "hot_manga.js",
     "key": "hot_manga",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/hot_manga.js"
   },
   {
@@ -287,7 +287,7 @@
     "name": "花火漫画",
     "fileName": "hanabimanga.js",
     "key": "hanabimanga",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/hanabimanga.js"
   },
   {
@@ -371,7 +371,7 @@
     "name": "泰拉记事社",
     "fileName": "terrahistoricus.js",
     "key": "terrahistoricus",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/terrahistoricus.js"
   },
   {
@@ -392,7 +392,7 @@
     "name": "再漫画",
     "fileName": "zaimanhua.js",
     "key": "zaimanhua",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/zaimanhua.js"
   },
   {
@@ -413,7 +413,7 @@
     "name": "Comico.moe",
     "fileName": "comicomoe.js",
     "key": "comicomoe",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/comicomoe.js"
   },
   {

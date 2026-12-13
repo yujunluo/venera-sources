@@ -48,7 +48,7 @@ class HotManga extends ComicSource {
 
     key = "hot_manga"
 
-    version = "1.0.2"
+    version = "1.0.3"
 
     tags = ["S级", "综合"]
 
@@ -277,20 +277,22 @@ class HotManga extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
+            // 选项形如「值-显示名」：取 `-` 之前的值；值前导 `*` 表示降序（转成 `-`）
+            const optVal = (v) => String(v == null ? "" : v).split("-")[0].replace("*", "-");
             let category_url;
             // 分类-排行
             if (category === "排行" || param === "ranking") {
-                category_url = `${this.apiUrl}/api/v3/ranks?free_type=1&limit=30&offset=${(page - 1) * 30}&_update=true&type=1&region=${options[0]}&date_type=${options[1]}`
+                category_url = `${this.apiUrl}/api/v3/ranks?free_type=1&limit=30&offset=${(page - 1) * 30}&_update=true&type=1&region=${optVal(options[0])}&date_type=${optVal(options[1])}`
             } else if (Object.keys(HotManga.homepage_param_dict).includes(category)) {
                 // 主页
-                category_url = `${this.apiUrl}/api/v3/h5/homeIndex/comics?limit=20&offset=${(page - 1) * 20}&top=${param}&ordering=${options[0]}`
+                category_url = `${this.apiUrl}/api/v3/h5/homeIndex/comics?limit=20&offset=${(page - 1) * 20}&top=${param}&ordering=${optVal(options[0])}`
             } else {
                 // 分类-主题
                 if (category !== undefined && category !== null) {
                     // 若传入category，则转化为对应param
                     param = HotManga.category_param_dict[category] || "";
                 }
-                options = options.map(e => e.replace("*", "-"))
+                options = options.map(e => optVal(e))
                 category_url = `${this.apiUrl}/api/v3/comics?free_type=1&limit=30&offset=${(page - 1) * 30}&ordering=${options[0]}&theme=${param}`
             }
 

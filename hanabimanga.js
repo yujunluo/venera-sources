@@ -219,7 +219,7 @@ class HanabiManga extends ComicSource {
 
     key = "hanabimanga";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
@@ -548,10 +548,15 @@ class HanabiManga extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
+            // 选项形如「值-显示名」，接口只接受 `-` 之前的排序/分区/状态值
+            const optVal = (v, fallback) => {
+                const key = String(v == null ? "" : v).split("-")[0];
+                return key || fallback;
+            };
             const catId = param != null ? String(param).trim() : "all";
-            const order = (options && options[0]) || "updated_at.desc.nullslast";
-            const region = (options && options[1]) || "all";
-            const finished = (options && options[2]) || "all";
+            const order = optVal(options && options[0], "updated_at.desc.nullslast");
+            const region = optVal(options && options[1], "all");
+            const finished = optVal(options && options[2], "all");
             let extra = "";
             if (catId && catId !== "all") {
                 extra += `&category_id=eq.${encodeURIComponent(catId)}`;
@@ -600,7 +605,7 @@ class HanabiManga extends ComicSource {
                 "rating_count.desc.nullslast-总人气榜",
             ],
             load: async (option, page) => {
-                const order = String(option || "popularity_daily.desc.nullslast");
+                const order = String(option || "popularity_daily.desc.nullslast").split("-")[0] || "popularity_daily.desc.nullslast";
                 return await this.loadComicsByOrder(order, page, "");
             },
         },

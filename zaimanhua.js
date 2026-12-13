@@ -47,7 +47,7 @@ class Zaimanhua extends ComicSource {
 
     key = "zaimanhua";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
@@ -230,10 +230,11 @@ class Zaimanhua extends ComicSource {
         load: async (category, param, options, page) => {
             const p = page || 1;
             const theme = param != null && String(param) !== "" ? String(param) : "0";
-            const sortType = (options && options[0]) || "1";
-            const status = (options && options[1]) || "0";
-            const cate = (options && options[2]) || "0";
-            const zone = (options && options[3]) || "0";
+            const optVal = (v, fallback) => String(v == null ? "" : v).split("-")[0] || fallback;
+            const sortType = optVal(options && options[0], "1");
+            const status = optVal(options && options[1], "0");
+            const cate = optVal(options && options[2], "0");
+            const zone = optVal(options && options[3], "0");
             const qs = `theme=${encodeURIComponent(theme)}&sortType=${encodeURIComponent(sortType)}&status=${encodeURIComponent(status)}&cate=${encodeURIComponent(cate)}&zone=${encodeURIComponent(zone)}&size=20&page=${p}`;
             const json = await this.getJson(`${this.API_URL}/comic/filter/list?${qs}`);
             const pageData = json.data || {};
@@ -290,7 +291,7 @@ class Zaimanhua extends ComicSource {
             ],
             load: async (option, page) => {
                 const p = page || 1;
-                const parts = String(option || "0_0").split("_");
+                const parts = String(option || "0_0").split("-")[0].split("_");
                 const byTime = parts[0] || "0";
                 const rankType = parts[1] || "0";
                 const json = await this.getJson(

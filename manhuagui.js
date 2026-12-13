@@ -42,7 +42,7 @@ class ManHuaGui extends ComicSource {
 
   key = "ManHuaGui";
 
-  version = "1.2.5";
+  version = "1.2.6";
 
   tags = ["A级", "日漫"];
 
@@ -658,11 +658,13 @@ class ManHuaGui extends ComicSource {
      * @returns {Promise<{comics: Comic[], maxPage: number}>}
      */
     load: async (category, param, options, page) => {
-      let area = options[0];
-      let genre = param;
-      let age = options[1];
-      let status = options[2];
-      let sort = options[3] || "index";
+      // 选项形如「值-显示名」，只取 `-` 之前的值参与拼 URL（"-全部" 取到空串）
+      const optVal = (v, fallback) => String(v == null ? "" : v).split("-")[0] || fallback;
+      let area = optVal(options[0], "");
+      let genre = optVal(param, "");
+      let age = optVal(options[1], "");
+      let status = optVal(options[2], "");
+      let sort = optVal(options[3], "index");
       // log(
       //   "info",
       //   this.name,
@@ -732,7 +734,8 @@ class ManHuaGui extends ComicSource {
        * @returns {Promise<{comics: Comic[], maxPage: number}>}
        */
       load: async (option, page) => {
-        let url = `${this.baseUrl}/list/${option}_p${page}.html`;
+        let sort = String(option == null ? "" : option).split("-")[0] || "index";
+        let url = `${this.baseUrl}/list/${sort}_p${page}.html`;
         let document = await this.getHtml(url);
         let maxPage = document
           .querySelector(".result-count")

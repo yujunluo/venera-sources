@@ -43,7 +43,7 @@ class Komiic extends ComicSource {
     // 唯一标识符
     key = "Komiic"
 
-    version = "1.0.5"
+    version = "1.0.6"
 
     tags = ["A级", "日漫"]
 
@@ -218,13 +218,15 @@ class Komiic extends ComicSource {
     /// 分类漫画页面, 即点击分类标签后进入的页面
     categoryComics = {
         load: async (category, param, options, page) => {
+          // 选项形如「值-显示名」，传给 GraphQL 枚举时必须只取 `-` 之前的值
+          const optVal = (v) => String(v == null ? "" : v).split("-")[0];
           let variables = {
               pagination: {
                   limit: 30,
                   offset: (page - 1) * 30,
-                  orderBy: options[0],
+                  orderBy: optVal(options[0]) || "DATE_UPDATED",
                   asc: false,
-                  status: options[1]
+                  status: optVal(options[1])
               }
           };
           
@@ -284,7 +286,8 @@ class Komiic extends ComicSource {
                 "VIEWS-綜合"
             ],
             load: async (option, page) => {
-                return this.queryComics({ "operationName": "hotComics", "variables": { "pagination": { "limit": 20, "offset": (page - 1) * 20, "orderBy": option, "status": "", "asc": true } }, "query": "query hotComics($pagination: Pagination!) {\n  hotComics(pagination: $pagination) {\n    id\n    title\n    status\n    year\n    imageUrl\n    authors {\n      id\n      name\n      __typename\n    }\n    categories {\n      id\n      name\n      __typename\n    }\n    dateUpdated\n    monthViews\n    views\n    favoriteCount\n    lastBookUpdate\n    lastChapterUpdate\n    __typename\n  }\n}" })
+                const orderBy = String(option == null ? "" : option).split("-")[0] || "MONTH_VIEWS";
+                return this.queryComics({ "operationName": "hotComics", "variables": { "pagination": { "limit": 20, "offset": (page - 1) * 20, "orderBy": orderBy, "status": "", "asc": true } }, "query": "query hotComics($pagination: Pagination!) {\n  hotComics(pagination: $pagination) {\n    id\n    title\n    status\n    year\n    imageUrl\n    authors {\n      id\n      name\n      __typename\n    }\n    categories {\n      id\n      name\n      __typename\n    }\n    dateUpdated\n    monthViews\n    views\n    favoriteCount\n    lastBookUpdate\n    lastChapterUpdate\n    __typename\n  }\n}" })
             }
         }
     }

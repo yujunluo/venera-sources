@@ -48,7 +48,7 @@ class TerraHistoricus extends ComicSource {
 
     key = "terrahistoricus";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
@@ -176,9 +176,16 @@ class TerraHistoricus extends ComicSource {
             load: async () => {
                 const { terra, talos } = await this.fetchAllComics();
                 const updatesRaw = await this.fetchApi("/api/recentUpdate?topicKey=terra-historicus").catch(() => []);
+                // 该接口按「章节更新」返回，同一本漫画会连续出现多次（comicCid 相同），按漫画去重
+                const seenCid = new Set();
                 const updates = (Array.isArray(updatesRaw) ? updatesRaw : [])
                     .map(it => this.toComic(it, "最近更新"))
-                    .filter(Boolean);
+                    .filter(c => {
+                        if (!c) return false;
+                        if (seenCid.has(c.id)) return false;
+                        seenCid.add(c.id);
+                        return true;
+                    });
 
                 const parts = {};
                 if (updates.length) parts["最近更新"] = updates;

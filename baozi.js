@@ -42,7 +42,7 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.2.3";
+  version = "1.2.4";
 
   tags = ["A级", "国漫"];
 
@@ -252,6 +252,9 @@ class Baozi extends ComicSource {
               .querySelectorAll("div.comics-card")
               .map((e) => this.parseComic(e))
               .filter((c) => c && c.id);
+            // 首页部分栏目的卡片会被重复渲染（同一 id 出现两次），按 id 去重
+            let seen = new Set();
+            comics = comics.filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)));
             if (comics.length > 0) {
               result[title] = comics;
             }
@@ -351,8 +354,9 @@ class Baozi extends ComicSource {
   /// 分类漫画页面, 即点击分类标签后进入的页面
   categoryComics = {
     load: async (category, param, options, page) => {
+      const optVal = (v) => String(v == null ? "" : v).split("-")[0];
       let res = await Network.get(
-        `${this.baseUrl}/api/bzmhq/amp_comic_list?type=${param}&region=${options[0]}&state=${options[1]}&filter=%2a&page=${page}&limit=36&language=${this.lang}&__amp_source_origin=${this.baseUrl}`,
+        `${this.baseUrl}/api/bzmhq/amp_comic_list?type=${param}&region=${optVal(options[0])}&state=${optVal(options[1])}&filter=%2a&page=${page}&limit=36&language=${this.lang}&__amp_source_origin=${this.baseUrl}`,
         this._headers
       );
       if (res.status !== 200) {
@@ -363,8 +367,9 @@ class Baozi extends ComicSource {
       if (!json.next) {
         maxPage = page;
       }
+      let items = Array.isArray(json.items) ? json.items : [];
       return {
-        comics: json.items.map((e) => this.parseJsonComic(e)),
+        comics: items.map((e) => this.parseJsonComic(e)).filter((c) => c && c.id),
         maxPage: maxPage,
       };
     },
