@@ -4,7 +4,9 @@ class Kavita extends ComicSource {
 
     key = "kavita"
 
-    version = "1.0.1"
+    version = "1.0.2"
+
+    tags = ["自建库", "直连"]
 
     minAppVersion = "1.4.0"
 

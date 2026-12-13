@@ -46,7 +46,9 @@ class Daniao5 extends ComicSource {
 
     key = "daniao5"
 
-    version = "1.1.2"
+    version = "1.1.3"
+
+    tags = ["A级", "18+"]
 
     minAppVersion = "1.6.3"
 

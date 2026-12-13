@@ -44,7 +44,9 @@ class Ehentai extends ComicSource {
     // unique id of the source
     key = "ehentai"
 
-    version = "1.2.2"
+    version = "1.2.3"
+
+    tags = ["S级", "18+"]
 
     minAppVersion = "1.5.3"
 

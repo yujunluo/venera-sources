@@ -51,7 +51,9 @@ class Manben extends ComicSource {
 
     key = "manben";
 
-    version = "1.0.1";
+    version = "1.0.2";
+
+    tags = ["A级", "日漫", "直连"];
 
     minAppVersion = "1.6.3";
 

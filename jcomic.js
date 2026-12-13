@@ -159,7 +159,8 @@ class JComic extends ComicSource {
   name = "jcomic.net";
   key = "jcomic";
 
-  version = "1.0.2";
+  version = "1.0.3";
+  tags = ["B级", "18+"];
   minAppVersion = "1.4.6";
 
   url = "https://yujunluo.github.io/venera-sources/jcomic.js";

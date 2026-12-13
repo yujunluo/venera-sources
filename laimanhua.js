@@ -56,7 +56,9 @@ class Laimanhua extends ComicSource {
 
     key = "laimanhua";
 
-    version = "1.0.1";
+    version = "1.0.2";
+
+    tags = ["B级", "综合", "直连"];
 
     minAppVersion = "1.6.3";
 

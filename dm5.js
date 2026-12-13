@@ -63,7 +63,9 @@ class DM5 extends ComicSource {
 
     key = "dm5";
 
-    version = "7.0.5";
+    version = "7.0.6";
+
+    tags = ["A级", "综合", "直连"];
 
     minAppVersion = "1.6.0";
 

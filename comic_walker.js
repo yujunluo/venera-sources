@@ -38,7 +38,8 @@ function __wbHttpErr(resOrStatus, extraReason) {
 class ComicWalker extends ComicSource {
   name = "カドコミ";
   key = "comic_walker";
-  version = "1.0.4";
+  version = "1.0.5";
+  tags = ["S级", "日漫"];
   minAppVersion = "1.6.0";
   url = "https://yujunluo.github.io/venera-sources/comic_walker.js";
 

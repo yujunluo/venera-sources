@@ -48,7 +48,9 @@ class HotManga extends ComicSource {
 
     key = "hot_manga"
 
-    version = "1.0.1"
+    version = "1.0.2"
+
+    tags = ["S级", "综合"]
 
     minAppVersion = "1.6.0"
 
@@ -56,7 +58,7 @@ class HotManga extends ComicSource {
 
     static defaultImageQuality = "1500"
 
-    static defaultApiUrl = 'api.2024manga.com'
+    static defaultApiUrl = 'api.manga2026.xyz'
 
     get headers() {
         return {
@@ -70,7 +72,9 @@ class HotManga extends ComicSource {
     }
 
     get apiUrl() {
-        return `https://${this.loadSetting('base_url')}`
+        let host = this.loadSetting('base_url') || this.loadSetting('api_preset') || HotManga.defaultApiUrl
+        host = String(host).trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '')
+        return `https://${host || HotManga.defaultApiUrl}`
     }
 
     get imageQuality() {
@@ -106,7 +110,7 @@ class HotManga extends ComicSource {
             this.deleteData('token')
         },
 
-        registerWebsite: "https://www.manga2026.com/web/login/loginByAccount"
+        registerWebsite: "https://www.manga2026.xyz/web/login/loginByAccount"
     }
 
     explore = [
@@ -796,8 +800,19 @@ class HotManga extends ComicSource {
             default: HotManga.defaultImageQuality,
         },
 
+        api_preset: {
+            title: "预设API分流（留空自定义API地址时生效）",
+            type: "select",
+            options: [
+                { value: 'api.manga2026.xyz', text: 'api.manga2026.xyz (最新主力)' },
+                { value: 'api.manga2026.com', text: 'api.manga2026.com (备用分流)' },
+                { value: 'api.2024manga.com', text: 'api.2024manga.com (旧版兼容)' },
+            ],
+            default: HotManga.defaultApiUrl,
+        },
+
         base_url: {
-            title: "API地址",
+            title: "API地址（可手动填写覆盖，如 api.manga2026.xyz / api.2024manga.com）",
             type: "input",
             validator: '^(?!:\\/\\/)(?=.{1,253})([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}$',
             default: HotManga.defaultApiUrl,

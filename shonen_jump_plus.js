@@ -38,7 +38,8 @@ function __wbHttpErr(resOrStatus, extraReason) {
 class ShonenJumpPlus extends ComicSource {
   name = "少年ジャンプ＋";
   key = "shonen_jump_plus";
-  version = "1.1.4";
+  version = "1.1.5";
+  tags = ["S级", "日漫"];
   minAppVersion = "1.2.1";
   url = "https://yujunluo.github.io/venera-sources/shonen_jump_plus.js";
 

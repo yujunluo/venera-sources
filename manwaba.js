@@ -46,7 +46,9 @@ class ManWaBa extends ComicSource {
   // unique id of the source
   key = "manwaba";
 
-  version = "1.2.2";
+  version = "1.2.3";
+
+  tags = ["A级", "18+", "韩漫"];
 
   minAppVersion = "1.4.0";
 
@@ -56,6 +58,108 @@ class ManWaBa extends ComicSource {
   // mwuu.cc -> manwauu.cc -> www.manwacs.cc（避免 POST 遇 301 被转为 GET 触发 405）
   baseHost = "https://www.manwacs.cc";
   api = "https://www.manwacs.cc/api";
+
+  settings = {
+    mirrorSite: {
+      title: "分流站点选择",
+      type: "select",
+      options: [
+        { value: "https://www.manwacs.cc", text: "www.manwacs.cc (漫蛙吧API·直连/代理双通)" },
+        { value: "https://manwaun.cc", text: "manwaun.cc (正牌漫蛙镜像1·仅国内直连)" },
+        { value: "https://manwaur.cc", text: "manwaur.cc (正牌漫蛙镜像2·仅国内直连)" },
+        { value: "https://manwaul.cc", text: "manwaul.cc (正牌漫蛙镜像3·仅国内直连)" },
+        { value: "https://manwaus.cc", text: "manwaus.cc (正牌漫蛙镜像4·仅国内直连)" },
+      ],
+      default: "https://www.manwacs.cc",
+    },
+    customMirror: {
+      title: "自定义正牌漫蛙镜像域名（选填，发布页 manwajs.vip）",
+      type: "input",
+      default: "",
+    },
+    imgHostParam: {
+      title: "正牌漫蛙图床线路",
+      type: "select",
+      options: [
+        { value: "?img_host=1", text: "加速图床1 (推荐)" },
+        { value: "?img_host=2", text: "加速图床2" },
+        { value: "", text: "默认图床" },
+      ],
+      default: "?img_host=1",
+    },
+  };
+
+  get activeSite() {
+    let custom = (this.loadSetting("customMirror") || "").trim();
+    if (custom) {
+      if (!/^https?:\/\//i.test(custom)) custom = "https://" + custom;
+      custom = custom.replace(/\/+$/, "");
+      return { url: custom, isHtmlMirror: !custom.includes("manwacs.cc") };
+    }
+    let site = (this.loadSetting("mirrorSite") || "https://www.manwacs.cc").trim().replace(/\/+$/, "");
+    return { url: site, isHtmlMirror: site !== "https://www.manwacs.cc" };
+  }
+
+  _toAbsUrl(href, siteUrl) {
+    if (!href) return "";
+    href = String(href).trim();
+    if (/^https?:\/\//i.test(href)) return href;
+    if (href.startsWith("//")) return "https:" + href;
+    if (href.startsWith("/")) return siteUrl + href;
+    return siteUrl + "/" + href;
+  }
+
+  _withMirrorImgHost(url) {
+    const hostParam = this.loadSetting("imgHostParam") ?? "?img_host=1";
+    if (!hostParam) return url;
+    const raw = hostParam.replace(/^\?/, "");
+    return url + (url.includes("?") ? "&" : "?") + raw;
+  }
+
+  async _fetchMirrorDoc(url, siteUrl, referer) {
+    url = this._withMirrorImgHost(url);
+    let res = await Network.get(url, {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+      "Referer": referer || `${siteUrl}/`,
+    });
+    if (res.status !== 200) {
+      throw __wbHttpErr(res);
+    }
+    if (typeof res.body === "string" && (res.body.includes("<title>Google</title>") || res.body.includes("www.gstatic.com/images/branding"))) {
+      throw "正牌漫蛙镜像已屏蔽海外代理节点（重定向至 Google）：请关闭代理使用国内直连访问，或在源设置中切回默认 www.manwacs.cc 分流";
+    }
+    return new HtmlDocument(res.body);
+  }
+
+  _parseMirrorBookId(href) {
+    if (!href) return "";
+    let m = String(href).match(/\/book\/(\d+)/);
+    return m ? m[1] : String(href).replace(/\/+$/, "").split("/").pop();
+  }
+
+  _parseMirrorListItems(doc, selector, titleSelector, siteUrl) {
+    let items = doc.querySelectorAll(selector);
+    let comics = [];
+    for (let el of items) {
+      let a = el.localName === "a" ? el : el.querySelector("a[href]");
+      let href = a?.attributes?.["href"] || el.attributes?.["href"] || "";
+      let id = this._parseMirrorBookId(href);
+      if (!id) continue;
+      let title = (titleSelector ? el.querySelector(titleSelector)?.text : "") || a?.attributes?.["title"] || el.attributes?.["title"] || a?.text || "";
+      title = title.trim();
+      if (!title) continue;
+      let img = el.querySelector("img");
+      let coverRaw = img?.attributes?.["data-original"] || img?.attributes?.["data-src"] || img?.attributes?.["src"] || "";
+      let cover = this._toAbsUrl(coverRaw, siteUrl);
+      comics.push(new Comic({
+        id: String(id),
+        title: title,
+        cover: cover,
+      }));
+    }
+    return comics;
+  }
 
   init() {
     /**
@@ -124,6 +228,19 @@ class ManWaBa extends ComicSource {
        * - for `mixed` type, use param `page` as index. for each index(0-based), return {data: [], maxPage: number?}, data is an array contains Comic[] or {title: string, comics: Comic[], viewMore: string?}
        */
       load: async (page) => {
+        const site = this.activeSite;
+        if (site.isHtmlMirror) {
+          let result = {};
+          const rankDoc = await this._fetchMirrorDoc(`${site.url}/rank`, site.url);
+          const hot = this._parseMirrorListItems(rankDoc, "#rankList_2 > a", null, site.url);
+          rankDoc.dispose();
+          if (hot.length > 0) result["热门排行"] = hot;
+          const listDoc = await this._fetchMirrorDoc(`${site.url}/booklist`, site.url);
+          const latest = this._parseMirrorListItems(listDoc, "ul.manga-list-2 > li", "p.manga-list-2-title", site.url);
+          listDoc.dispose();
+          if (latest.length > 0) result["最新更新"] = latest;
+          return result;
+        }
         let params = {
           page: 1,
           pageSize: 6,
@@ -244,6 +361,27 @@ class ManWaBa extends ComicSource {
      * @returns {Promise<{comics: Comic[], maxPage: number}>}
      */
     load: async (category, param, options, page) => {
+      const site = this.activeSite;
+      if (site.isHtmlMirror) {
+        const end = options?.[0] === "0" ? "2" : options?.[0] === "1" ? "1" : "";
+        const sort = options?.[2] === "4" ? "1" : options?.[2] === "1" ? "2" : "-1";
+        let qUrl = `${site.url}/booklist?end=${end}&sort=${sort}${page > 1 ? `&page=${page}` : ""}`;
+        if (param && param !== "全部") {
+          qUrl = `${site.url}/search?keyword=${encodeURIComponent(param)}${page > 1 ? `&page=${page}` : ""}`;
+        }
+        const doc = await this._fetchMirrorDoc(qUrl, site.url);
+        let comics = this._parseMirrorListItems(doc, "ul.manga-list-2 > li", "p.manga-list-2-title", site.url);
+        if (comics.length === 0) {
+          comics = this._parseMirrorListItems(doc, "ul.book-list > li", "p.book-list-info-title", site.url);
+        }
+        const pages = doc.querySelectorAll("ul.pagination2 > li");
+        const hasNext = pages.length > 0 && pages[pages.length - 1].text.includes("下一页");
+        doc.dispose();
+        return {
+          comics,
+          maxPage: hasNext ? page + 1 : page,
+        };
+      }
       let pathMap = {
         "": "/cate",
         "热血": "/cate/hotblooded",
@@ -353,6 +491,22 @@ class ManWaBa extends ComicSource {
      * @returns {Promise<{comics: Comic[], maxPage: number}>}
      */
     load: async (keyword, options, page) => {
+      const site = this.activeSite;
+      if (site.isHtmlMirror) {
+        const sUrl = `${site.url}/search?keyword=${encodeURIComponent(keyword)}${page > 1 ? `&page=${page}` : ""}`;
+        const doc = await this._fetchMirrorDoc(sUrl, site.url);
+        let comics = this._parseMirrorListItems(doc, "ul.book-list > li", "p.book-list-info-title", site.url);
+        if (comics.length === 0) {
+          comics = this._parseMirrorListItems(doc, "ul.manga-list-2 > li", "p.manga-list-2-title", site.url);
+        }
+        const pages = doc.querySelectorAll("ul.pagination2 > li");
+        const hasNext = pages.length > 0 && pages[pages.length - 1].text.includes("下一页");
+        doc.dispose();
+        return {
+          comics,
+          maxPage: hasNext ? page + 1 : page,
+        };
+      }
       const pageSize = 20;
       let url = `${this.api}/search`;
       let params = {
@@ -390,6 +544,40 @@ class ManWaBa extends ComicSource {
      * @returns {Promise<ComicDetails>}s
      */
     loadInfo: async (id) => {
+      const site = this.activeSite;
+      if (site.isHtmlMirror) {
+        const mUrl = `${site.url}/book/${id}`;
+        const doc = await this._fetchMirrorDoc(mUrl, site.url);
+        const title = doc.querySelector(".detail-main-info-title")?.text?.trim() || String(id);
+        const coverEl = doc.querySelector("div.detail-main-cover > img");
+        const cover = this._toAbsUrl(coverEl?.attributes?.["data-original"] || coverEl?.attributes?.["src"] || "", site.url);
+        const author = doc.querySelector("p.detail-main-info-author span.detail-main-info-value a")?.text?.trim() || "";
+        const tagList = doc.querySelectorAll("div.detail-main-info-class > a.info-tag").map(a => a.text.trim()).filter(Boolean);
+        const desc = doc.querySelector("#detail > p.detail-desc")?.text?.trim() || doc.querySelector("p.detail-desc")?.text?.trim() || "";
+        const updateRaw = doc.querySelector(".detail-list-title-3")?.text || "";
+        const updateTime = updateRaw.includes("更新") ? updateRaw.split("更新")[0].trim() : updateRaw.trim();
+        const chapters = new Map();
+        for (let a of doc.querySelectorAll("ul#detail-list-select > li > a")) {
+          const href = a.attributes?.["href"] || "";
+          const cm = href.match(/\/chapter\/(\d+)/);
+          const chId = cm ? cm[1] : href.replace(/\/+$/, "").split("/").pop();
+          if (chId) {
+            chapters.set(String(chId), a.text.trim() || String(chId));
+          }
+        }
+        doc.dispose();
+        return new ComicDetails({
+          title,
+          subTitle: author,
+          cover,
+          tags: {
+            类型: tagList,
+          },
+          chapters: chapters.size > 0 ? chapters : null,
+          description: desc,
+          updateTime,
+        });
+      }
       let url = `${this.api}/comic/${id}`;
       let data = await this.fetchJson(url, { payload: undefined }).then(
         (res) => res.data
@@ -437,6 +625,22 @@ class ManWaBa extends ComicSource {
      * @returns {Promise<{images: string[]}>}
      */
     loadEp: async (comicId, epId) => {
+      const site = this.activeSite;
+      if (site.isHtmlMirror) {
+        try {
+          await Network.get(`${site.url}/static/images/pv.gif`, { "Referer": `${site.url}/book/${comicId}` });
+        } catch (e) {}
+        const chUrl = `${site.url}/chapter/${epId}`;
+        const doc = await this._fetchMirrorDoc(chUrl, site.url, `${site.url}/book/${comicId}`);
+        const images = doc.querySelectorAll("#cp_img img[data-r-src]")
+          .map(img => this._toAbsUrl(img.attributes?.["data-r-src"] || "", site.url))
+          .filter(Boolean);
+        doc.dispose();
+        if (images.length === 0) {
+          throw "未解析到章节图片：请尝试在源设置中切换正牌漫蛙图床线路或分流站点";
+        }
+        return { images };
+      }
       let imgApi = `${this.api}/comic/image/${epId}`;
       let params = {
         page: 1,
@@ -464,23 +668,39 @@ class ManWaBa extends ComicSource {
      * 解密逻辑对齐站点 base.js 的 getSecureImageUrl。
      */
     onImageLoad: (url, comicId, epId) => {
+      const site = this.activeSite;
+      const refererHost = site.isHtmlMirror ? site.url : this.baseHost;
+      const isManwaV2022 = String(url || "").includes("v=20220724");
       const AES_KEY = "0B6666A0-BB59-1381-B746-a0E4C9AC";
       return {
         url: url,
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-          "Referer": `${this.baseHost}/`,
+          "Referer": `${refererHost}/`,
         },
         onResponse: function (buffer) {
           const bytes = new Uint8Array(buffer);
-          if (bytes.length < 32) return buffer;
+          if (bytes.length < 16) return buffer;
           const isImage =
             (bytes[0] === 0xff && bytes[1] === 0xd8) ||
             (bytes[0] === 0x89 && bytes[1] === 0x50) ||
             (bytes[0] === 0x47 && bytes[1] === 0x49) ||
             (bytes[0] === 0x52 && bytes[1] === 0x49);
           if (isImage) return buffer;
+          if (isManwaV2022) {
+            const key16 = Convert.encodeUtf8("my2ecret782ecret");
+            const blkLen = Math.floor(bytes.length / 16) * 16;
+            if (blkLen === bytes.length) {
+              return Convert.decryptAesCbc(buffer, key16, key16);
+            }
+            const decHead = new Uint8Array(Convert.decryptAesCbc(buffer.slice(0, blkLen), key16, key16));
+            const out = new Uint8Array(bytes.length);
+            out.set(decHead, 0);
+            out.set(bytes.subarray(blkLen), blkLen);
+            return out.buffer;
+          }
+          if (bytes.length < 32) return buffer;
           const key = Convert.encodeUtf8(AES_KEY).slice(0, 32);
           const iv = buffer.slice(0, 16);
           const cipher = buffer.slice(16);
@@ -489,23 +709,39 @@ class ManWaBa extends ComicSource {
       };
     },
     onThumbnailLoad: (url) => {
+      const site = this.activeSite;
+      const refererHost = site.isHtmlMirror ? site.url : this.baseHost;
+      const isManwaV2022 = String(url || "").includes("v=20220724");
       const AES_KEY = "0B6666A0-BB59-1381-B746-a0E4C9AC";
       return {
         url: url,
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-          "Referer": `${this.baseHost}/`,
+          "Referer": `${refererHost}/`,
         },
         onResponse: function (buffer) {
           const bytes = new Uint8Array(buffer);
-          if (bytes.length < 32) return buffer;
+          if (bytes.length < 16) return buffer;
           const isImage =
             (bytes[0] === 0xff && bytes[1] === 0xd8) ||
             (bytes[0] === 0x89 && bytes[1] === 0x50) ||
             (bytes[0] === 0x47 && bytes[1] === 0x49) ||
             (bytes[0] === 0x52 && bytes[1] === 0x49);
           if (isImage) return buffer;
+          if (isManwaV2022) {
+            const key16 = Convert.encodeUtf8("my2ecret782ecret");
+            const blkLen = Math.floor(bytes.length / 16) * 16;
+            if (blkLen === bytes.length) {
+              return Convert.decryptAesCbc(buffer, key16, key16);
+            }
+            const decHead = new Uint8Array(Convert.decryptAesCbc(buffer.slice(0, blkLen), key16, key16));
+            const out = new Uint8Array(bytes.length);
+            out.set(decHead, 0);
+            out.set(bytes.subarray(blkLen), blkLen);
+            return out.buffer;
+          }
+          if (bytes.length < 32) return buffer;
           const key = Convert.encodeUtf8(AES_KEY).slice(0, 32);
           const iv = buffer.slice(0, 16);
           const cipher = buffer.slice(16);

@@ -42,7 +42,9 @@ class ManHuaGui extends ComicSource {
 
   key = "ManHuaGui";
 
-  version = "1.2.4";
+  version = "1.2.5";
+
+  tags = ["A级", "日漫"];
 
   minAppVersion = "1.4.0";
 

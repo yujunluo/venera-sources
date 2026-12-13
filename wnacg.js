@@ -44,31 +44,50 @@ class Wnacg extends ComicSource {
     // unique id of the source
     key = "wnacg"
 
-    version = "1.0.9"
+    version = "1.0.10"
+
+    tags = ["S级", "18+", "直连"]
 
     minAppVersion = "1.0.0"
 
     // update url
     url = "https://yujunluo.github.io/venera-sources/wnacg.js"
 
-    static domains = [];
+    static presetDomains = [
+        "www.cloudwn.shop",
+        "www.wnacg.com",
+        "wnacg.com",
+    ];
+
+    static domains = [
+        "www.cloudwn.shop",
+        "www.wnacg.com",
+        "wnacg.com",
+    ];
 
     get baseUrl() {
         let selection = this.loadSetting('domainSelection')
-        if (selection === undefined || selection === null) selection = 0
+        if (selection === undefined || selection === null || selection === '') selection = 1
         selection = parseInt(selection)
+        if (Number.isNaN(selection)) selection = 1
 
         if (selection === 0) {
-            // 选择自定义域名
+            // 选择自定义域名；若为空则自动回退至内置可用分流域名
             let domain0 = this.loadSetting('domain0')
             if (!domain0 || domain0.trim() === '') {
+                if (Wnacg.domains.length > 0) {
+                    return `https://${Wnacg.domains[0]}`
+                }
                 throw '尚未设置自定义域名：请在绅士漫画源设置中填写自定义域名或切换预设分流域名'
             }
-            return `https://${domain0.trim()}`
+            return `https://${domain0.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`
         } else {
-            // 选择获取的域名 (Domain 1-3)
+            // 选择预设或刷新获取的分流域名
             let index = selection - 1
-            if (index >= Wnacg.domains.length) {
+            if (index < 0 || index >= Wnacg.domains.length) {
+                if (Wnacg.domains.length > 0) {
+                    return `https://${Wnacg.domains[0]}`
+                }
                 throw '当前所选分流域名不可用：请在绅士漫画源设置中点击刷新域名列表或切换其他分流'
             }
             return `https://${Wnacg.domains[index]}`
@@ -131,13 +150,17 @@ class Wnacg extends ComicSource {
         let domains = []
 
         try {
-            let res = await fetch(url)
+            let res = await Network.get(url, {})
             if (res.status == 200) {
-                let html = await res.text()
+                let html = res.body
                 let document = new HtmlDocument(html)
-                // 提取所有链接
+                // 提取所有链接，始终保留内置高可用分流域名
                 let links = document.querySelectorAll("a[href]")
                 let seenDomains = new Set()
+                for (let preset of Wnacg.presetDomains) {
+                    domains.push(preset)
+                    seenDomains.add(preset)
+                }
 
                 for (let link of links) {
                     let href = link.attributes["href"]
@@ -167,7 +190,7 @@ class Wnacg extends ComicSource {
                 }
             }
         } catch (e) {
-            // 获取失败，使用自定义域名
+            // 获取失败，保留内置预设域名
         }
 
         if (domains.length == 0) {
@@ -833,19 +856,19 @@ class Wnacg extends ComicSource {
             refreshDomainsOnStart: {
                 title: "Refresh Domain List on Startup",
                 type: "switch",
-                default: true,
+                default: false,
             },
             domainSelection: {
                 title: "Domain Selection",
                 type: "select",
                 options: domainOptions,
-                default: "0",
+                default: "1",
             },
             domain0: {
                 title: "Custom Domain",
                 type: "input",
                 validator: String.raw`^(?!:\/\/)(?=.{1,253})([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$`,
-                default: 'wnacg.com',
+                default: 'www.cloudwn.shop',
             },
         }
     }

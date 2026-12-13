@@ -44,7 +44,9 @@ class Nhentai extends ComicSource {
     // unique id of the source
     key = "nhentai"
 
-    version = "1.1.1"
+    version = "1.1.2"
+
+    tags = ["S级", "18+"]
 
     minAppVersion = "1.0.0"
 
@@ -57,13 +59,200 @@ class Nhentai extends ComicSource {
     thumbServer = "https://t3.nhentai.net"
     apiUserAgent = "Venera/1.0 (+https://github.com/venera-app/venera)"
     tagIdCache = {};
+    _mirrorPagesCache = {};
 
     settings = {
+        mirrorSite: {
+            title: "站点 / 免盾镜像选择",
+            type: "select",
+            options: [
+                { value: "nhentai.net", text: "nhentai.net (默认官方站)" },
+                { value: "nhentai.to", text: "nhentai.to (免盾镜像 1)" },
+                { value: "nhentai.website", text: "nhentai.website (免盾镜像 2)" },
+                { value: "nhentai.xxx", text: "nhentai.xxx (免盾镜像 3)" },
+            ],
+            default: "nhentai.net",
+        },
         apiKey: {
             title: "API Key (Optional)",
             type: "input",
             default: "",
         },
+    }
+
+    getMirrorSite() {
+        let m = String(this.loadSetting("mirrorSite") || "nhentai.net").trim().toLowerCase();
+        if (m === "nhentai.to" || m === "nhentai.website" || m === "nhentai.xxx") {
+            return m;
+        }
+        return "nhentai.net";
+    }
+
+    isMirrorMode() {
+        return this.getMirrorSite() !== "nhentai.net";
+    }
+
+    getMirrorBaseUrl() {
+        return `https://${this.getMirrorSite()}`;
+    }
+
+    _mirrorHeaders(referer) {
+        const base = this.getMirrorBaseUrl();
+        return {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Referer": referer || `${base}/`,
+        };
+    }
+
+    _extractMirrorImg(imgEl, siteBase) {
+        if (!imgEl || !imgEl.attributes) return "";
+        const attrs = ["data-cfsrc", "data-src", "data-lazy-src", "data-original", "src"];
+        for (let k of attrs) {
+            let v = (imgEl.attributes[k] || "").trim();
+            if (!v || v.startsWith("data:")) continue;
+            if (v.includes("#fallback")) v = v.split("#fallback")[0];
+            if (v.startsWith("//")) return "https:" + v;
+            if (/^https?:\/\//i.test(v)) return v;
+            if (v.startsWith("/")) return siteBase + v;
+            return siteBase + "/" + v;
+        }
+        return "";
+    }
+
+    _parseMirrorGalleryList(html, currentPage = 1) {
+        const mirror = this.getMirrorSite();
+        const siteBase = this.getMirrorBaseUrl();
+        const doc = new HtmlDocument(html);
+        const items = mirror === "nhentai.xxx"
+            ? doc.querySelectorAll("div.gallery_item, div.fav_item")
+            : doc.querySelectorAll("div.gallery");
+        const comics = [];
+        const seen = new Set();
+        for (let el of items) {
+            const a = el.querySelector("a[href]");
+            if (!a) continue;
+            const rel = a.attributes?.["rel"] || "";
+            if (rel.includes("sponsored")) continue;
+            const href = a.attributes?.["href"] || "";
+            const m = href.match(/\/(?:g|read)\/(\d+)/);
+            if (!m) continue;
+            const id = m[1];
+            if (seen.has(id)) continue;
+            const title = (el.querySelector(".caption")?.text || a.attributes?.["title"] || "").trim() || id;
+            const imgEl = el.querySelector("img");
+            const cover = this._extractMirrorImg(imgEl, siteBase);
+            if (!cover) continue;
+            seen.add(id);
+            comics.push(new Comic({
+                id: String(id),
+                title: title,
+                subtitle: "",
+                cover: cover,
+                tags: [],
+                description: String(id),
+            }));
+        }
+
+        let maxPage = currentPage;
+        const pageLinks = doc.querySelectorAll(".pagination a[href], section.pagination a[href], ul.pagination a[href]");
+        for (let link of pageLinks) {
+            const ph = link.attributes?.["href"] || "";
+            const pm = ph.match(/[?&]page=(\d+)/);
+            if (pm) {
+                const pn = parseInt(pm[1], 10);
+                if (!Number.isNaN(pn) && pn > maxPage) maxPage = pn;
+            }
+        }
+        if (doc.querySelector("a.next, a[rel='next']")) {
+            if (maxPage <= currentPage) maxPage = currentPage + 1;
+        }
+        doc.dispose();
+        return { comics, maxPage: Math.max(1, maxPage) };
+    }
+
+    async _fetchMirrorList(url, currentPage = 1) {
+        const res = await Network.get(url, this._mirrorHeaders());
+        if (res.status !== 200) {
+            throw __wbHttpErr(res);
+        }
+        return this._parseMirrorGalleryList(res.body, currentPage);
+    }
+
+    _extractMirrorPagesFromDetailDoc(doc, cover, mirror, id) {
+        if (mirror === "nhentai.xxx") {
+            const loadDir = doc.querySelector("input#load_dir")?.attributes?.["value"] || "";
+            const loadId = doc.querySelector("input#load_id")?.attributes?.["value"] || "";
+            const serverNum = doc.querySelector("input#load_server")?.attributes?.["value"] || "5";
+            const hostMatch = String(cover || "").match(/^(https?:\/\/[^\/]+)/);
+            const origin = hostMatch ? hostMatch[1] : `https://i${serverNum}.nhentaimg.com`;
+            const scripts = doc.querySelectorAll("script");
+            for (let s of scripts) {
+                const txt = s.text || "";
+                const idx = txt.indexOf("parseJSON('");
+                if (idx !== -1 && loadDir && loadId) {
+                    const sub = txt.slice(idx + 11);
+                    const endIdx = sub.indexOf("')");
+                    if (endIdx !== -1) {
+                        try {
+                            const parsed = JSON.parse(sub.slice(0, endIdx));
+                            const fl = parsed.fl || parsed;
+                            const keys = Object.keys(fl).sort((a, b) => Number(a) - Number(b));
+                            const imgs = [];
+                            for (let k of keys) {
+                                if (!/^\d+$/.test(k)) continue;
+                                const code = String(fl[k]).split(",")[0];
+                                const ext = code === "w" ? "webp" : code === "p" ? "png" : code === "g" ? "gif" : code === "b" ? "bmp" : "jpg";
+                                imgs.push(`${origin}/${loadDir}/${loadId}/${k}.${ext}`);
+                            }
+                            if (imgs.length > 0) return imgs;
+                        } catch (e) {}
+                    }
+                }
+            }
+        }
+
+        if (mirror === "nhentai.website" && cover) {
+            const lastSlash = cover.lastIndexOf("/");
+            if (lastSlash > 8) {
+                const imagesDir = cover.substring(0, lastSlash);
+                let totalPages = 0;
+                for (let d of doc.querySelectorAll("#info > div, #info div")) {
+                    const dm = (d.text || "").trim().match(/^(\d+)\s+pages?$/i);
+                    if (dm) {
+                        totalPages = parseInt(dm[1], 10);
+                        break;
+                    }
+                }
+                if (!totalPages) {
+                    const metaDesc = doc.querySelector("meta[name='description']")?.attributes?.["content"] || "";
+                    const mm = metaDesc.match(/\b(\d+)-page\b/i);
+                    if (mm) totalPages = parseInt(mm[1], 10);
+                }
+                if (!totalPages) {
+                    totalPages = doc.querySelectorAll("img[data-page]").filter(el => /^\d+$/.test(el.attributes?.["data-page"] || "")).length;
+                }
+                if (totalPages > 0) {
+                    const imgs = [];
+                    for (let i = 1; i <= totalPages; i++) {
+                        imgs.push(`${imagesDir}/${i}.webp`);
+                    }
+                    return imgs;
+                }
+            }
+        }
+
+        // Fallback (e.g. nhentai.to thumbnail container)
+        const siteBase = this.getMirrorBaseUrl();
+        const thumbAnchors = doc.querySelectorAll("#thumbnail-container .thumb-container a.gallerythumb, a.gallerythumb, .gallery_thumb a");
+        const imgs = [];
+        for (let a of thumbAnchors) {
+            const img = a.querySelector("div.thumb img") || a.querySelector("img");
+            const tUrl = this._extractMirrorImg(img, siteBase);
+            if (tUrl) {
+                imgs.push(tUrl.replace(/t\.(webp|jpg|jpeg|png|gif)$/i, ".$1"));
+            }
+        }
+        return imgs;
     }
 
     // [Optional] account related
@@ -140,7 +329,7 @@ class Nhentai extends ComicSource {
         return id
     }
 
-    _fixAndWrap(url) {
+    _fixAndWrap(url, allowExtFallback = false) {
         if (!url) return { url: "" }
 
         url = url.replace(/(\.(jpg|png|webp|gif))+/g, (m) => {
@@ -157,6 +346,32 @@ class Nhentai extends ComicSource {
 
         if (!url.startsWith("http")) {
             url = "https://" + url.replace(/^\/+/, "")
+        }
+
+        if (this.isMirrorMode()) {
+            const headers = {
+                "Referer": `${this.getMirrorBaseUrl()}/`,
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            };
+            if (!allowExtFallback) {
+                return { url, headers };
+            }
+            const extMatch = url.match(/^(.*)\.(webp|jpg|jpeg|png|gif)(\?.*)?$/i);
+            if (!extMatch) {
+                return { url, headers };
+            }
+            const stem = extMatch[1];
+            const curExt = extMatch[2].toLowerCase();
+            const q = extMatch[3] || "";
+            const alts = ["webp", "jpg", "png"].filter(e => e !== curExt && !(curExt === "jpeg" && e === "jpg"));
+            const makeCfg = (u, idx) => {
+                const cfg = { url: u, headers };
+                if (idx < alts.length) {
+                    cfg.onLoadFailed = () => makeCfg(`${stem}.${alts[idx]}${q}`, idx + 1);
+                }
+                return cfg;
+            };
+            return makeCfg(url, 0);
         }
 
         return {
@@ -517,6 +732,38 @@ class Nhentai extends ComicSource {
              */
             load: async (page) => {
                 let currentPage = page || 1;
+                if (this.isMirrorMode()) {
+                    const mirror = this.getMirrorSite();
+                    const siteBase = this.getMirrorBaseUrl();
+                    const data = [];
+                    if (currentPage === 1 && mirror !== "nhentai.website") {
+                        const popUrl = mirror === "nhentai.to"
+                            ? `${siteBase}/search?q=*&sort=most-favorited&lang=chinese&page=1`
+                            : `${siteBase}/language/chinese/popular/?page=1`;
+                        try {
+                            const pop = await this._fetchMirrorList(popUrl, 1);
+                            if (pop.comics.length > 0) {
+                                data.push({
+                                    title: "Popular Now",
+                                    comics: pop.comics,
+                                });
+                            }
+                        } catch (e) {}
+                    }
+                    const latest = await this._fetchMirrorList(`${siteBase}/language/chinese/?page=${currentPage}`, currentPage);
+                    if (currentPage === 1) {
+                        data.push({
+                            title: "New Uploads",
+                            comics: latest.comics,
+                        });
+                    } else {
+                        data.push(latest.comics);
+                    }
+                    return {
+                        data,
+                        maxPage: latest.maxPage,
+                    };
+                }
                 let data = [];
 
                 if (currentPage === 1) {
@@ -605,6 +852,23 @@ class Nhentai extends ComicSource {
                 "popular-Popular All",
             ],
             load: async (option, page) => {
+                if (this.isMirrorMode()) {
+                    const mirror = this.getMirrorSite();
+                    const siteBase = this.getMirrorBaseUrl();
+                    const p = page || 1;
+                    let rUrl;
+                    if (mirror === "nhentai.to") {
+                        const s = option === "date" ? "newest" : "most-favorited";
+                        rUrl = `${siteBase}/search?q=*&sort=${s}&lang=chinese&page=${p}`;
+                    } else if (mirror === "nhentai.website") {
+                        rUrl = `${siteBase}/language/chinese/?page=${p}`;
+                    } else {
+                        rUrl = option === "date"
+                            ? `${siteBase}/language/chinese/?page=${p}`
+                            : `${siteBase}/language/chinese/popular/?page=${p}`;
+                    }
+                    return await this._fetchMirrorList(rUrl, p);
+                }
                 let sortMap = {
                     date: "date",
                     today: "popular-today",
@@ -640,6 +904,27 @@ class Nhentai extends ComicSource {
          * @returns {Promise<{comics: Comic[], maxPage: number}>}
          */
         load: async (category, param, options, page) => {
+            if (this.isMirrorMode()) {
+                const siteBase = this.getMirrorBaseUrl();
+                const p = page || 1;
+                let normParam = (param || "tag").toLowerCase();
+                switch (normParam) {
+                    case "tags": normParam = "tag"; break;
+                    case "languages": normParam = "language"; break;
+                    case "artists": normParam = "artist"; break;
+                    case "characters": normParam = "character"; break;
+                    case "parodies": normParam = "parody"; break;
+                    case "groups": normParam = "group"; break;
+                    case "categories": normParam = "category"; break;
+                }
+                const slug = String(category || "").trim().toLowerCase().replace(/[\s.]+/g, "-");
+                const cUrl = `${siteBase}/${normParam}/${encodeURIComponent(slug)}/?page=${p}`;
+                try {
+                    const res = await this._fetchMirrorList(cUrl, p);
+                    if (res.comics.length > 0) return res;
+                } catch (e) {}
+                return await this.search.load(category, options || [], p);
+            }
             if(param) {
                 switch (param.toLowerCase()) {
                     case 'tags': param = 'tag'; break;
@@ -757,6 +1042,39 @@ class Nhentai extends ComicSource {
          * @returns {Promise<{comics: Comic[], maxPage: number}>}
          */
         load: async (keyword, options, page) => {
+            if (this.isMirrorMode()) {
+                const mirror = this.getMirrorSite();
+                const siteBase = this.getMirrorBaseUrl();
+                const p = page || 1;
+                const kw = String(keyword || "").trim();
+                if (/^\d+$/.test(kw)) {
+                    try {
+                        const info = await this.comic.loadInfo(kw);
+                        return {
+                            comics: [new Comic({
+                                id: String(kw),
+                                title: info.title || String(kw),
+                                subtitle: info.subtitle || "",
+                                cover: info.cover || "",
+                                tags: [],
+                                description: String(kw),
+                            })],
+                            maxPage: 1,
+                        };
+                    } catch (e) {}
+                }
+                let sUrl;
+                if (mirror === "nhentai.to") {
+                    const rawOpt = (options && options[0]) || "date";
+                    const sort = rawOpt === "date" ? "newest" : "most-favorited";
+                    sUrl = `${siteBase}/search?q=${encodeURIComponent(kw || "*")}&sort=${sort}&page=${p}`;
+                } else if (mirror === "nhentai.website") {
+                    sUrl = `${siteBase}/search/?q=${encodeURIComponent(kw)}&page=${p}`;
+                } else {
+                    sUrl = `${siteBase}/search/?key=${encodeURIComponent(kw)}&page=${p}`;
+                }
+                return await this._fetchMirrorList(sUrl, p);
+            }
             let sort = options[0] || "date"
             let url = `${this.apiBaseUrl}/search?query=${encodeURIComponent(keyword)}&page=${page}&sort=${sort}`
             let res = await Network.get(url, this.getApiBaseHeaders());
@@ -834,10 +1152,10 @@ class Nhentai extends ComicSource {
          * They are not supported for thumbnails.
          */
         onThumbnailLoad: (url) => {
-            return this._fixAndWrap(url)
+            return this._fixAndWrap(url, false)
         },
         onImageLoad: (url) => {
-            return this._fixAndWrap(url)
+            return this._fixAndWrap(url, true)
         },
         /**
          * load comic info
@@ -846,6 +1164,74 @@ class Nhentai extends ComicSource {
          */
         loadInfo: async (id) => {
             id = this.normalizeComicId(id)
+            if (this.isMirrorMode()) {
+                const mirror = this.getMirrorSite();
+                const siteBase = this.getMirrorBaseUrl();
+                const res = await Network.get(`${siteBase}/g/${id}/`, this._mirrorHeaders());
+                if (res.status !== 200) {
+                    throw __wbHttpErr(res);
+                }
+                const doc = new HtmlDocument(res.body);
+                const coverEl = doc.querySelector("#cover img, div.cover img");
+                const cover = this._extractMirrorImg(coverEl, siteBase);
+                const mainTitle = (doc.querySelector("#info h1, .info h1, h1.title, h1")?.text || "").trim();
+                const secondaryTitle = (doc.querySelector("#info h2, .info h2, h2.title, h2")?.text || "").trim();
+                const title = secondaryTitle || mainTitle || String(id);
+                const subtitle = (mainTitle && mainTitle !== title) ? mainTitle : "";
+                const tags = new Map();
+
+                if (mirror === "nhentai.xxx") {
+                    for (let li of doc.querySelectorAll("li.tags")) {
+                        const name = (li.querySelector("span.text")?.text || "").replace(/:/g, "").trim();
+                        if (!name || name === "Uploaded" || name === "Pages") continue;
+                        const vals = li.querySelectorAll("span.tag_name").map(e => e.text.trim()).filter(Boolean);
+                        if (vals.length > 0) tags.set(name, vals);
+                    }
+                } else {
+                    for (let field of doc.querySelectorAll("div.tag-container")) {
+                        const rawName = field.nodes?.[0]?.text || "";
+                        const name = rawName.replace(/:/g, "").trim();
+                        if (!name || name === "Uploaded" || name === "Pages") continue;
+                        let vals = field.querySelectorAll("span.name").map(e => e.text.trim()).filter(Boolean);
+                        if (vals.length === 0) {
+                            vals = field.querySelectorAll(".tags a").map(e => e.text.trim()).filter(Boolean);
+                        }
+                        if (vals.length > 0) tags.set(name, vals);
+                    }
+                }
+
+                let uploadTime = "";
+                const uploadTimeRaw = doc.querySelector("time")?.attributes?.["datetime"] || "";
+                if (uploadTimeRaw) {
+                    const parsed = new Date(Date.parse(uploadTimeRaw));
+                    if (!Number.isNaN(parsed.getTime())) {
+                        uploadTime = `${parsed.getFullYear()}-${parsed.getMonth() + 1}-${parsed.getDate()} ${parsed.getHours()}:${parsed.getMinutes()}`;
+                    }
+                }
+
+                const fullPages = this._extractMirrorPagesFromDetailDoc(doc, cover, mirror, id);
+                if (fullPages.length > 0) {
+                    this._mirrorPagesCache[`${mirror}:${id}`] = fullPages;
+                }
+
+                const thumbs = doc.querySelectorAll("#thumbnail-container .thumb-container a.gallerythumb, a.gallerythumb, .gallery_thumb a")
+                    .map(a => this._extractMirrorImg(a.querySelector("div.thumb img") || a.querySelector("img"), siteBase))
+                    .filter(Boolean);
+
+                doc.dispose();
+                return new ComicDetails({
+                    id: String(id),
+                    title: title || String(id),
+                    subtitle: subtitle || "",
+                    cover: cover || "",
+                    tags: tags,
+                    maxPage: fullPages.length || thumbs.length || 0,
+                    uploadTime: uploadTime,
+                    isFavorite: false,
+                    thumbnails: thumbs.length > 0 ? thumbs : fullPages.slice(0, 20),
+                    url: `${siteBase}/g/${id}/`,
+                });
+            }
 
             let apiRes = await this.sendAuthRequest(
                 "GET",
@@ -991,6 +1377,45 @@ class Nhentai extends ComicSource {
          */
         loadEp: async (comicId, epId) => {
             comicId = this.normalizeComicId(comicId)
+            if (this.isMirrorMode()) {
+                const mirror = this.getMirrorSite();
+                const siteBase = this.getMirrorBaseUrl();
+                const cached = this._mirrorPagesCache?.[`${mirror}:${comicId}`];
+                if (Array.isArray(cached) && cached.length > 0) {
+                    return { images: cached };
+                }
+                const res = await Network.get(`${siteBase}/g/${comicId}/`, this._mirrorHeaders());
+                if (res.status !== 200) {
+                    throw __wbHttpErr(res);
+                }
+                const doc = new HtmlDocument(res.body);
+                const coverEl = doc.querySelector("#cover img, div.cover img");
+                const cover = this._extractMirrorImg(coverEl, siteBase);
+                let imgs = this._extractMirrorPagesFromDetailDoc(doc, cover, mirror, comicId);
+                doc.dispose();
+                if (imgs.length === 0 && mirror === "nhentai.to") {
+                    try {
+                        const r1 = await Network.get(`${siteBase}/g/${comicId}/1/`, this._mirrorHeaders(`${siteBase}/g/${comicId}/`));
+                        if (r1.status === 200 && typeof r1.body === "string") {
+                            const cdnM = r1.body.match(/var\s+CDN\s*=\s*"([^"]+)"/);
+                            const extM = r1.body.match(/var\s+EXT\s*=\s*"([^"]+)"/);
+                            const npM = r1.body.match(/var\s+NP\s*=\s*(\d+)/);
+                            if (cdnM && extM && npM) {
+                                const cdn = cdnM[1].replace(/\\\//g, "/").replace(/\/+$/, "");
+                                const ext = extM[1].trim();
+                                const np = parseInt(npM[1], 10);
+                                for (let i = 1; i <= np; i++) {
+                                    imgs.push(`${cdn}/${i}.${ext}`);
+                                }
+                            }
+                        }
+                    } catch (e) {}
+                }
+                if (imgs.length === 0) {
+                    throw "未解析到画廊正文图片：当前镜像站页面结构可能变化，请切换其他镜像站";
+                }
+                return { images: imgs };
+            }
 
             let apiRes = await this.sendAuthRequest(
                 "GET",
@@ -1068,9 +1493,12 @@ class Nhentai extends ComicSource {
         link: {
             domains: [
                 'nhentai.net',
+                'nhentai.to',
+                'nhentai.website',
+                'nhentai.xxx',
             ],
             linkToId: (url) => {
-                let regex = /\/g\/(\d+)\/?$/g
+                let regex = /\/(?:g|read)\/(\d+)\/?$/g
                 let match = regex.exec(url)
                 if(match) {
                     return match[1]

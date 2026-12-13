@@ -39,7 +39,8 @@ class MXS extends ComicSource {
     // 漫画源基本信息
     name = "漫小肆";
     key = "mxs";
-    version = "1.0.1";
+    version = "1.0.2";
+    tags = ["B级", "18+", "韩漫"];
     minAppVersion = "1.5.0";
     url = "https://yujunluo.github.io/venera-sources/mxs.js";
 
@@ -50,6 +51,7 @@ class MXS extends ComicSource {
             title: "选择域名",
             type: "select",
             options: [
+                { value: "https://www.jjmhw2.top", text: "jjmhw2.top (直连新镜像)" },
                 { value: "https://www.mxshm.top", text: "mxshm.top" },
                 { value: "https://www.jjmhw1.top", text: "jjmhw1.top" },
                 { value: "https://www.jjmh.top", text: "jjmh.top" },
@@ -58,7 +60,7 @@ class MXS extends ComicSource {
                 { value: "https://www.wzdhm1.cc", text: "wzdhm1.cc" },
                 { value: "https://www.ikanwzd.cc", text: "ikanwzd.cc" }
             ],
-            default: "https://www.mxshm.top"
+            default: "https://www.jjmhw2.top"
         },
         
         // 域名检测功能

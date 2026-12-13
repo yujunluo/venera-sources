@@ -46,7 +46,8 @@ function __wbHttpErr(resOrStatus, extraReason) {
 class Mangabz extends ComicSource {
     name = "Mangabz";
     key = "mangabz";
-    version = "1.0.1";
+    version = "1.0.2";
+    tags = ["A级", "日漫"];
     minAppVersion = "1.6.3";
     url = "https://yujunluo.github.io/venera-sources/mangabz.js";
     HOST = "https://www.mangabz.com";

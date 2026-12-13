@@ -2,7 +2,8 @@
 class Lanraragi extends ComicSource {
     name = "Lanraragi"
     key = "lanraragi"
-    version = "1.2.2"
+    version = "1.2.3"
+    tags = ["自建库", "直连"]
     minAppVersion = "1.4.0"
     url = "https://yujunluo.github.io/venera-sources/lanraragi.js"
 

@@ -255,7 +255,9 @@ class MyComic extends ComicSource {
 
     key = "mycomic";
 
-    version = "1.1.2";
+    version = "1.1.3";
+
+    tags = ["S级", "日漫"];
 
     minAppVersion = "1.4.6";
 
