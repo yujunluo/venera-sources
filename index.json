@@ -178,14 +178,6 @@
     "url": "https://yujunluo.github.io/venera-sources/kavita.js"
   },
   {
-    "name": "MYCOMIC",
-    "fileName": "mycomic.js",
-    "key": "mycomic",
-    "version": "1.1.4",
-    "description": "mycomic.com漫画源（免登录无账号，若遇Cloudflare人机拦截请点击完成人机验证）",
-    "url": "https://yujunluo.github.io/venera-sources/mycomic.js"
-  },
-  {
     "name": "动漫屋",
     "fileName": "dm5.js",
     "key": "dm5",
