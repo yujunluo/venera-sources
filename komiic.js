@@ -14,6 +14,9 @@ function __wbHttpErr(resOrStatus, extraReason) {
     if (status === 401) {
         return "需要登录账号：该内容或功能需登录源站账号后才能访问（HTTP 401）" + suffix;
     }
+    if (status === 402) {
+        return "图片被源站风控临时拦截（HTTP 402）：该站对图片接口有概率性拦截，脚本会自动重试，若持续失败请切换网络或关闭代理（HTTP 402）" + suffix;
+    }
     if (isCfChallenge && (status === 403 || status === 503)) {
         return "触发网站 Cloudflare 人机验证拦截（并非需要登录账号）：请点击「完成人机验证」或切换代理节点后重试（HTTP " + status + "）" + suffix;
     }
@@ -43,7 +46,7 @@ class Komiic extends ComicSource {
     // 唯一标识符
     key = "Komiic"
 
-    version = "1.0.6"
+    version = "1.0.7"
 
     tags = ["A级", "日漫"]
 
@@ -479,10 +482,43 @@ class Komiic extends ComicSource {
         },
         // 可选, 调整图片加载的行为
         onImageLoad: (url, comicId, epId) => {
+            // Komiic 的 /api/image 既校验 UA+Referer，又会被 Cloudflare 概率性返回 402（风控）。
+            // 这里补全浏览器头提高通过率；登录后顺带带上 Bearer token（不登录也能看图）。
+            let token = ""
+            try {
+                token = ComicSource.sources.Komiic.loadData("token") || ""
+            } catch (e) {
+                token = ""
+            }
+            let buildHeaders = (ua) => {
+                let h = {
+                    'user-agent': ua,
+                    'accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+                    'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8',
+                    'referer': `https://komiic.com/comic/${comicId}/chapter/${epId}/images/all`,
+                    'sec-fetch-dest': 'image',
+                    'sec-fetch-mode': 'no-cors',
+                    'sec-fetch-site': 'same-origin'
+                }
+                if (token) {
+                    h['authorization'] = `Bearer ${token}`
+                }
+                return h
+            }
+            let uaDesktop = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+            let uaMobile = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+            let first = true
             return {
-                headers: {
-                    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-                    'referer': `https://komiic.com/comic/${comicId}/chapter/${epId}/images/all`
+                headers: buildHeaders(uaDesktop),
+                // 402 是概率性风控，重试即有大概率通过；换 UA 并加时间戳参数绕开中间层缓存
+                onLoadFailed: () => {
+                    let sep = url.indexOf('?') >= 0 ? '&' : '?'
+                    let next = {
+                        url: url + sep + '_r=' + Date.now() + Math.floor(Math.random() * 1000),
+                        headers: buildHeaders(first ? uaMobile : uaDesktop)
+                    }
+                    first = !first
+                    return next
                 }
             }
         },

@@ -45,7 +45,7 @@ class Wmh1234 extends ComicSource {
 
     key = "wmh1234";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
@@ -276,14 +276,35 @@ class Wmh1234 extends ComicSource {
                 if (genres.length) tags["题材"] = genres;
 
                 const chapters = new Map();
+                const chItems = [];
+                const seenCh = new Set();
+                // 源站底部会混入公告/推广伪章节（"预售开始""上线！""福利狂送"等），需剔除
+                const NOT_CHAPTER = /预售|上线|福利|传奇|必看|公告|通知|活动|出品|周边|抽奖|新书|单行本|小说|爆更/;
                 for (const a of doc.querySelectorAll(".mint-chapter-grid a")) {
                     const chTitle = this.text(a);
                     // 过滤源站底部的 APP 下载诱导伪章节
                     if (!chTitle || chTitle.indexOf("APP") !== -1) continue;
+                    if (NOT_CHAPTER.test(chTitle)) continue;
                     const chPath = this.normalizePath(a.attributes?.href);
-                    if (chPath && !chapters.has(chPath)) {
-                        chapters.set(chPath, chTitle);
+                    if (chPath && !seenCh.has(chPath)) {
+                        seenCh.add(chPath);
+                        chItems.push({ path: chPath, title: chTitle });
                     }
+                }
+                // 源站列表是"最新在前"的倒序，直接塞 Map 会导致章节错乱（132、121、179 混排）。
+                // 按话数升序重排：序章/预告 → 正篇 1..N → 特别篇/番外（按数字）
+                const chOrder = (t) => {
+                    const s = String(t || "");
+                    const n = s.match(/(\d+(?:\.\d+)?)/);
+                    const num = n ? parseFloat(n[1]) : 0;
+                    if (/特别篇|番外|外传/.test(s)) return (num > 0 ? 100000 + num : 109999);
+                    if (/序章/.test(s)) return -200000 + num;
+                    if (/预告/.test(s)) return 200000 + num;
+                    return num;
+                };
+                chItems.sort((a, b) => chOrder(a.title) - chOrder(b.title));
+                for (const it of chItems) {
+                    chapters.set(it.path, it.title);
                 }
                 if (!chapters.size) {
                     throw new Error("未获取到有效章节列表");
