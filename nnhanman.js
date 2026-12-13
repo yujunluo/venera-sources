@@ -1,6 +1,6 @@
 /**
  * 鸟鸟韩漫 (nnhanman.xyz) Venera 漫画源
- * 版本: 1.0.0
+ * 版本: 1.0.1
  * 协议: qTcms 模板 HTML 解析，支持榜单/更新/多维题材筛选/搜索与全彩高清阅读
  */
 
@@ -46,7 +46,7 @@ class NNHanman extends ComicSource {
 
     key = "nnhanman";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
@@ -190,6 +190,10 @@ class NNHanman extends ComicSource {
             title: "热门排行",
             type: "multiPageComicList",
             load: async (page) => {
+                const p = Math.max(1, Number(page) || 1);
+                // /ranking 是站方固定單頁榜單（/ranking/page/2 為 404、?page=2 被忽略），
+                // 第 2 頁起回空並鎖定 maxPage，避免 App 翻到底是同一批
+                if (p > 1) return { comics: [], maxPage: 1 };
                 const doc = await this.fetchDoc(this.baseUrl + "/ranking");
                 try {
                     const comics = this.parseItemBoxes(doc);
@@ -203,6 +207,9 @@ class NNHanman extends ComicSource {
             title: "最近更新",
             type: "multiPageComicList",
             load: async (page) => {
+                const p = Math.max(1, Number(page) || 1);
+                // /update 同样只有固定单页 50 条（无翻页入口），第 2 頁起回空
+                if (p > 1) return { comics: [], maxPage: 1 };
                 const doc = await this.fetchDoc(this.baseUrl + "/update");
                 try {
                     const comics = this.parseItemBoxes(doc);

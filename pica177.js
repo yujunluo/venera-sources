@@ -1,6 +1,6 @@
 /**
  * 177漫畫 (www.177pica.com) Venera 漫画源
- * 版本: 1.0.0
+ * 版本: 1.0.1
  * 协议: WordPress REST (?rest_route=/wp/v2/posts) 接口直取整本多页合并高清原图 + 侧栏热门榜单
  */
 
@@ -46,7 +46,7 @@ class Pica177 extends ComicSource {
 
     key = "pica177";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
@@ -329,7 +329,12 @@ class Pica177 extends ComicSource {
             title: "觀看排行",
             type: "multiPageComicList",
             load: async (page) => {
-                return await this.fetchPopularFromSidebar();
+                const p = Math.max(1, Number(page) || 1);
+                // 側欄熱門榜單是站方固定單頁，沒有翻頁接口（帶 page 也只回同一批），
+                // 第 2 頁起直接回空並鎖定 maxPage，避免 App 一直往下翻都是同一批漫畫
+                if (p > 1) return { comics: [], maxPage: 1 };
+                const res = await this.fetchPopularFromSidebar();
+                return { comics: res.comics, maxPage: 1 };
             }
         },
         {

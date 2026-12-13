@@ -1,6 +1,6 @@
 /**
  * ToonSpace (toon.space) Venera 漫画源
- * 版本: 1.0.0
+ * 版本: 1.0.1
  * 协议: Strapi v5 REST 接口 (master.toonspace.io/api)，国内可直连超清全彩条漫
  *       自动过滤纯视频条目与未解锁空章节，仅展示免登录可读完整话数
  */
@@ -47,7 +47,7 @@ class ToonSpace extends ComicSource {
 
     key = "toonspace";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
@@ -219,33 +219,6 @@ class ToonSpace extends ComicSource {
         return { comics: comics, maxPage: maxPage };
     }
 
-    async fetchLatestEpisodesToons(localeOverride) {
-        const loc = localeOverride || this.currentLocale;
-        const params = [
-            ["locale", loc],
-            ["fields[0]", "index"],
-            ["populate[toon][fields][0]", "title"],
-            ["populate[toon][fields][1]", "urlSlug"],
-            ["populate[toon][populate][image][fields][0]", "url"],
-            ["sort[0]", "releasedAt:desc"],
-            ["pagination[pageSize]", 80]
-        ];
-        const data = await this.getJson(this.API_URL + "/episodes?" + this.buildQuery(params));
-        const list = Array.isArray(data && data.data) ? data.data : [];
-        const comics = [];
-        const seen = {};
-        for (const ep of list) {
-            const t = ep && ep.toon;
-            if (!t || !t.urlSlug || seen[t.urlSlug]) continue;
-            const c = this.toonToComic(t, loc);
-            if (c) {
-                seen[t.urlSlug] = true;
-                comics.push(c);
-            }
-        }
-        return { comics: comics, maxPage: 1 };
-    }
-
     explore = [
         {
             title: "热门条漫",
@@ -261,10 +234,13 @@ class ToonSpace extends ComicSource {
         {
             title: "最新更新",
             type: "multiPageComicList",
+            // 原先按 /episodes 取「最新话」，接口只能整批返回（同一部作品多话挤在同一页），
+            // 翻页必然重复上一批作品；改走 /toons?sort=updatedAt:desc，按作品维度真分页
             load: async (page) => {
-                const res = await this.fetchLatestEpisodesToons();
-                if (res.comics.length === 0 && this.currentLocale !== "en") {
-                    return await this.fetchLatestEpisodesToons("en");
+                const p = Math.max(1, Number(page) || 1);
+                const res = await this.fetchToonsList(p, "updatedAt:desc", "", "", "");
+                if (res.comics.length === 0 && p === 1 && this.currentLocale !== "en") {
+                    return await this.fetchToonsList(1, "updatedAt:desc", "", "", "", "en");
                 }
                 return res;
             }

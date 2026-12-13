@@ -2,7 +2,7 @@
 class Lanraragi extends ComicSource {
     name = "Lanraragi"
     key = "lanraragi"
-    version = "1.2.3"
+    version = "1.2.4"
     tags = ["自建库", "直连"]
     minAppVersion = "1.4.0"
     url = "https://yujunluo.github.io/venera-sources/lanraragi.js"
@@ -189,20 +189,17 @@ class Lanraragi extends ComicSource {
 
     explore = [
         { title: "Lanraragi", type: "multiPageComicList", load: async (page = 1) => {
+            const p = Math.max(1, Number(page) || 1)
             const base = (this.baseUrl || '').replace(/\/$/, '')
-            const exploreKey = 'explore_start'
-            let start = this._getStart(exploreKey, page)
-            const qp = []
-            const add = (k, v) => qp.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
-            add('sortby', 'date_added')
-            add('order', 'desc')
-            add('start', String(start))
-
-            const url = `${base}/api/search?${qp.join('&')}`
-            const res = await Network.get(url, this.headers)
-            if (res.status !== 200) throw this._formatHttpError(res)
-            const data = JSON.parse(res.body)
-            const list = Array.isArray(data.data) ? data.data : []
+            const startKey = 'explore_start'
+            const seenKey = 'explore_seen'
+            if (p === 1) {
+                this.saveData(startKey, 0)
+                this.saveData(seenKey, [])
+            }
+            let start = Number(this.loadData(startKey) || 0)
+            const seenRaw = this.loadData(seenKey)
+            const seen = new Set(Array.isArray(seenRaw) ? seenRaw.map(String) : [])
 
             const parseComic = (item) => {
                 let b = base
@@ -213,16 +210,48 @@ class Lanraragi extends ComicSource {
                 return new Comic({ id: item.arcid, title: item.title || item.filename || item.arcid, subTitle: '', cover, tags: this._cleanListTags(item.tags), description: '页数: ' + (item.pagecount || '') + ' | 新: ' + (item.isnew || '') + ' | 扩展: ' + (item.extension || ''), stars })
             }
 
-            const returned = list.length
-            this._updateStart(exploreKey, returned)
+            const comics = []
+            let total = 0
+            let pageSize = 0
+            // 部分 Lanraragi 版本对 date_added 相同的档案排序不稳定，翻页时会把上一页尾部的档案再吐一遍，
+            // 表现为「一直往下翻都是同一批」。这里按 arcid 去重，整页都是重复时自动往后多翻一页补位。
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const qp = []
+                const add = (k, v) => qp.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+                add('sortby', 'date_added')
+                add('order', 'desc')
+                add('start', String(start))
 
-            const total = (typeof data.recordsFiltered === 'number' && data.recordsFiltered >= 0)
-                ? data.recordsFiltered
-                : (start + returned)
-            const serverPage = returned || 1
-            const maxPage = Math.max(1, Math.ceil(total / serverPage))
+                const url = `${base}/api/search?${qp.join('&')}`
+                const res = await Network.get(url, this.headers)
+                if (res.status !== 200) throw this._formatHttpError(res)
+                const data = JSON.parse(res.body)
+                const list = Array.isArray(data.data) ? data.data : []
+                total = (typeof data.recordsFiltered === 'number' && data.recordsFiltered >= 0)
+                    ? data.recordsFiltered
+                    : (start + list.length)
 
-            return { comics: list.map(parseComic), maxPage }
+                let fresh = 0
+                for (const item of list) {
+                    const id = (item && item.arcid) ? String(item.arcid) : ''
+                    if (!id || seen.has(id)) continue
+                    seen.add(id)
+                    comics.push(parseComic(item))
+                    fresh++
+                }
+                if (list.length > pageSize) pageSize = list.length
+                start += list.length
+                if (list.length === 0) break
+                if (fresh > 0) break
+                if (total > 0 && start >= total) break
+            }
+            this.saveData(startKey, start)
+            this.saveData(seenKey, [...seen].slice(-1200))
+
+            const size = pageSize || 8
+            let maxPage = total > 0 ? Math.max(p, Math.ceil(total / size)) : p + 1
+            if (comics.length === 0 && p > 1) maxPage = p
+            return { comics, maxPage }
         }}
     ]
 
