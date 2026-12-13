@@ -42,7 +42,7 @@ class ManHuaGui extends ComicSource {
 
   key = "ManHuaGui";
 
-  version = "1.2.6";
+  version = "1.2.7";
 
   tags = ["A级", "日漫"];
 
@@ -125,10 +125,6 @@ class ManHuaGui extends ComicSource {
       "cache-control": "no-cache",
       pragma: "no-cache",
       priority: "u=0, i",
-      "sec-ch-ua":
-        '"Microsoft Edge";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
-      "sec-ch-ua-mobile": "?0",
-      "sec-ch-ua-platform": '"Windows"',
       "sec-fetch-dest": "document",
       "sec-fetch-mode": "navigate",
       "sec-fetch-site": "same-origin",
@@ -1124,10 +1120,6 @@ class ManHuaGui extends ComicSource {
           "cache-control": "no-cache",
           pragma: "no-cache",
           priority: "i",
-          "sec-ch-ua":
-            '"Microsoft Edge";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
-          "sec-ch-ua-mobile": "?0",
-          "sec-ch-ua-platform": '"Windows"',
           "sec-fetch-dest": "image",
           "sec-fetch-mode": "no-cors",
           "sec-fetch-site": "cross-site",
@@ -1153,10 +1145,6 @@ class ManHuaGui extends ComicSource {
         "cache-control": "no-cache",
         pragma: "no-cache",
         priority: "u=0, i",
-        "sec-ch-ua":
-          '"Microsoft Edge";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
-        "sec-ch-ua-mobile": "?0",
-        "sec-ch-ua-platform": '"Windows"',
         "sec-fetch-dest": "document",
         "sec-fetch-mode": "navigate",
         "sec-fetch-site": "none",
@@ -1197,9 +1185,6 @@ class ManHuaGui extends ComicSource {
         "accept-language": "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6",
         "cache-control": "no-cache",
         pragma: "no-cache",
-        "sec-ch-ua": '"Microsoft Edge";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
-        "sec-ch-ua-mobile": "?0",
-        "sec-ch-ua-platform": '"Windows"',
         "sec-fetch-dest": "empty",
         "sec-fetch-mode": "cors",
         "sec-fetch-site": "same-origin",
@@ -1309,9 +1294,6 @@ class ManHuaGui extends ComicSource {
         "accept-language": "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6",
         "cache-control": "no-cache",
         pragma: "no-cache",
-        "sec-ch-ua": '"Microsoft Edge";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
-        "sec-ch-ua-mobile": "?0",
-        "sec-ch-ua-platform": '"Windows"',
         "sec-fetch-dest": "empty",
         "sec-fetch-mode": "cors",
         "sec-fetch-site": "same-origin",
