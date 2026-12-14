@@ -251,7 +251,7 @@
     "name": "花火漫画",
     "fileName": "hanabimanga.js",
     "key": "hanabimanga",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/hanabimanga.js"
   },
   {
@@ -286,14 +286,14 @@
     "name": "漫畫狗",
     "fileName": "dogemanga.js",
     "key": "dogemanga",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/dogemanga.js"
   },
   {
     "name": "漫神",
     "fileName": "mhkami.js",
     "key": "mhkami",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/mhkami.js"
   },
   {
@@ -307,7 +307,7 @@
     "name": "奇漫屋",
     "fileName": "qimanwu.js",
     "key": "qimanwu",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/qimanwu.js"
   },
   {
@@ -321,7 +321,7 @@
     "name": "云虫漫画",
     "fileName": "cloudinsect.js",
     "key": "cloudinsect",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/cloudinsect.js"
   },
   {
@@ -370,7 +370,7 @@
     "name": "MangaBall",
     "fileName": "mangaball.js",
     "key": "mangaball",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/mangaball.js"
   },
   {

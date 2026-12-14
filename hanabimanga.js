@@ -219,11 +219,11 @@ class HanabiManga extends ComicSource {
 
     key = "hanabimanga";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
-    tags = ["A级", "日漫", "直连"];
+    tags = ["A级", "日漫", "仅国内"];
 
     url = "https://yujunluo.github.io/venera-sources/hanabimanga.js";
 
