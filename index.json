@@ -414,5 +414,12 @@
     "key": "galleryepic",
     "version": "1.0.0",
     "url": "https://yujunluo.github.io/venera-sources/galleryepic.js"
+  },
+  {
+    "name": "Pixiv漫画",
+    "fileName": "pixiv_manga.js",
+    "key": "pixiv_manga",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/pixiv_manga.js"
   }
 ]
