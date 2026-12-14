@@ -73,13 +73,6 @@
     "url": "https://yujunluo.github.io/venera-sources/manga_dex.js"
   },
   {
-    "name": "少年ジャンプ＋",
-    "fileName": "shonen_jump_plus.js",
-    "key": "shonen_jump_plus",
-    "version": "1.1.5",
-    "url": "https://yujunluo.github.io/venera-sources/shonen_jump_plus.js"
-  },
-  {
     "name": "hitomi.la",
     "fileName": "hitomi.js",
     "key": "hitomi",
@@ -113,13 +106,6 @@
     "key": "komga",
     "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/komga.js"
-  },
-  {
-    "name": "カドコミ",
-    "fileName": "comic_walker.js",
-    "key": "comic_walker",
-    "version": "1.0.5",
-    "url": "https://yujunluo.github.io/venera-sources/comic_walker.js"
   },
   {
     "name": "GoDa漫画",
@@ -241,25 +227,11 @@
     "url": "https://yujunluo.github.io/venera-sources/hentai3.js"
   },
   {
-    "name": "崩坏3漫画",
-    "fileName": "bh3.js",
-    "key": "bh3",
-    "version": "1.0.0",
-    "url": "https://yujunluo.github.io/venera-sources/bh3.js"
-  },
-  {
     "name": "布丁漫画",
     "fileName": "budingmanhua.js",
     "key": "budingmanhua",
     "version": "1.0.0",
     "url": "https://yujunluo.github.io/venera-sources/budingmanhua.js"
-  },
-  {
-    "name": "東立電子書城",
-    "fileName": "tongli.js",
-    "key": "tongli",
-    "version": "1.0.0",
-    "url": "https://yujunluo.github.io/venera-sources/tongli.js"
   },
   {
     "name": "動漫戲說",
@@ -290,20 +262,6 @@
     "url": "https://yujunluo.github.io/venera-sources/huakacomic.js"
   },
   {
-    "name": "看漫画",
-    "fileName": "kanman.js",
-    "key": "kanman",
-    "version": "1.0.0",
-    "url": "https://yujunluo.github.io/venera-sources/kanman.js"
-  },
-  {
-    "name": "快看漫画",
-    "fileName": "kuaikanmanhua.js",
-    "key": "kuaikanmanhua",
-    "version": "1.0.0",
-    "url": "https://yujunluo.github.io/venera-sources/kuaikanmanhua.js"
-  },
-  {
     "name": "六漫画",
     "fileName": "liumanhua.js",
     "key": "liumanhua",
@@ -323,13 +281,6 @@
     "key": "manhuashe",
     "version": "1.0.0",
     "url": "https://yujunluo.github.io/venera-sources/manhuashe.js"
-  },
-  {
-    "name": "漫画堂",
-    "fileName": "mangatoon.js",
-    "key": "mangatoon",
-    "version": "1.0.0",
-    "url": "https://yujunluo.github.io/venera-sources/mangatoon.js"
   },
   {
     "name": "漫畫狗",
@@ -358,13 +309,6 @@
     "key": "qimanwu",
     "version": "1.0.0",
     "url": "https://yujunluo.github.io/venera-sources/qimanwu.js"
-  },
-  {
-    "name": "泰拉记事社",
-    "fileName": "terrahistoricus.js",
-    "key": "terrahistoricus",
-    "version": "1.0.1",
-    "url": "https://yujunluo.github.io/venera-sources/terrahistoricus.js"
   },
   {
     "name": "嬉皮漫畫",
@@ -437,13 +381,6 @@
     "url": "https://yujunluo.github.io/venera-sources/namicomi.js"
   },
   {
-    "name": "Pixiv漫画",
-    "fileName": "pixiv_manga.js",
-    "key": "pixiv_manga",
-    "version": "1.0.0",
-    "url": "https://yujunluo.github.io/venera-sources/pixiv_manga.js"
-  },
-  {
     "name": "ToonSpace",
     "fileName": "toonspace.js",
     "key": "toonspace",
@@ -456,5 +393,26 @@
     "key": "swarm_comic",
     "version": "1.0.0",
     "url": "https://yujunluo.github.io/venera-sources/swarm_comic.js"
+  },
+  {
+    "name": "俊美图",
+    "fileName": "meijuntu.js",
+    "key": "meijuntu",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/meijuntu.js"
+  },
+  {
+    "name": "高清炮图",
+    "fileName": "gaoqingpao.js",
+    "key": "gaoqingpao",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/gaoqingpao.js"
+  },
+  {
+    "name": "Gallery Epic",
+    "fileName": "galleryepic.js",
+    "key": "galleryepic",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/galleryepic.js"
   }
 ]
