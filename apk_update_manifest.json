@@ -1,22 +1,30 @@
 {
   "versionName": "1.16.8",
-  "buildCode": 338,
-  "releaseTag": "1.16.8+338",
-  "publishedAt": "2026-12-15T18:35:27.178Z",
-  "targetSha256": "c440e488ed968f40fa635898e17f4c81f8fd7037745ddd90f9342dcc51378f0d",
-  "fullApkSize": 32966907,
-  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.8-338-arm64.apk",
+  "buildCode": 339,
+  "releaseTag": "1.16.8+339",
+  "publishedAt": "2026-12-15T18:52:24.643Z",
+  "targetSha256": "2928ee7cf27a948544d4bd15eb6b5c26977f784b5b4ec32671d6d9eaff32283e",
+  "fullApkSize": 32969039,
+  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.8-339-arm64.apk",
   "highlights": [
-    "生肉翻译气泡重构：图片实际绘制区精准对齐+真竖排从右到左均衡分列+横排二分最大清晰字号",
-    "VDELTA01 全自动增量更新+FileProvider 安全安装"
+    "修复气泡文字倒序缩成蚂蚁线 Bug，改为清晰舒展多行横排",
+    "2048px 高清长图切片防漏字 + Flood-Fill 真实气泡内框 + 全页统一字号",
+    "解除滚动跳过翻译限制，可视页即时出译文"
   ],
   "deltas": [
     {
+      "baseSha256": "c440e488ed968f40fa635898e17f4c81f8fd7037745ddd90f9342dcc51378f0d",
+      "baseTag": "1.16.8+338",
+      "patchSize": 7121598,
+      "patchSha256": "12cc2f702850d3f3f3a9bf08602cc5b10b3b8f52f5b51aa42be2b07de1bbb353",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-338-to-339.vdelta"
+    },
+    {
       "baseSha256": "dc4c20e7c52232168ff160f78d85bee7a7a8440ae03e69688de2539004487d15",
       "baseTag": "1.16.8+337",
-      "patchSize": 7126476,
-      "patchSha256": "231f180e9059730bf5a757fdb7f6b115b0101ed252c9f3c1f97e1623a2d7bb35",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-337-to-338.vdelta"
+      "patchSize": 7121559,
+      "patchSha256": "f0bf3e57e81f1af108f5ea93d76d60d45d2125718f0507ea0ee788c93c4151db",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-337-to-339.vdelta"
     }
   ]
 }
