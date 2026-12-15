@@ -421,5 +421,117 @@
     "key": "pixiv_manga",
     "version": "1.0.0",
     "url": "https://yujunluo.github.io/venera-sources/pixiv_manga.js"
+  },
+  {
+    "name": "秀人图集",
+    "fileName": "xiutaku.js",
+    "key": "xiutaku",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/xiutaku.js"
+  },
+  {
+    "name": "米卡插画",
+    "fileName": "mikagogo.js",
+    "key": "mikagogo",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/mikagogo.js"
+  },
+  {
+    "name": "Photos18",
+    "fileName": "photos18.js",
+    "key": "photos18",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/photos18.js"
+  },
+  {
+    "name": "秀色女神",
+    "fileName": "xsnvshen.js",
+    "key": "xsnvshen",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/xsnvshen.js"
+  },
+  {
+    "name": "我爱漫画",
+    "fileName": "woimh.js",
+    "key": "woimh",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/woimh.js"
+  },
+  {
+    "name": "漫小肆韓漫",
+    "fileName": "ikanmh.js",
+    "key": "ikanmh",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/ikanmh.js"
+  },
+  {
+    "name": "极速漫画",
+    "fileName": "jisumanhua.js",
+    "key": "jisumanhua",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/jisumanhua.js"
+  },
+  {
+    "name": "龙禁漫",
+    "fileName": "long52.js",
+    "key": "long52",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/long52.js"
+  },
+  {
+    "name": "漫画屋",
+    "fileName": "mhua5.js",
+    "key": "mhua5",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/mhua5.js"
+  },
+  {
+    "name": "Tibiu Comics",
+    "fileName": "tibiucomics.js",
+    "key": "tibiucomics",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/tibiucomics.js"
+  },
+  {
+    "name": "Hanman18",
+    "fileName": "hanman18.js",
+    "key": "hanman18",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/hanman18.js"
+  },
+  {
+    "name": "Zero搬运网",
+    "fileName": "zerobyw.js",
+    "key": "zerobyw",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/zerobyw.js"
+  },
+  {
+    "name": "肉漫屋",
+    "fileName": "rouman5.js",
+    "key": "rouman5",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/rouman5.js"
+  },
+  {
+    "name": "Rehanman",
+    "fileName": "rehanman.js",
+    "key": "rehanman",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/rehanman.js"
+  },
+  {
+    "name": "漫蛙漫画(manwame)",
+    "fileName": "manwame.js",
+    "key": "manwame",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/manwame.js"
+  },
+  {
+    "name": "香香腐宅BoyLove",
+    "fileName": "boylove.js",
+    "key": "boylove",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/boylove.js"
   }
 ]
