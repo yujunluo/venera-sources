@@ -603,5 +603,26 @@
     "key": "comiczenon",
     "version": "1.0.0",
     "url": "https://yujunluo.github.io/venera-sources/comiczenon.js"
+  },
+  {
+    "name": "Mê Đắm Truyện",
+    "fileName": "saytongtaii.js",
+    "key": "saytongtaii",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/saytongtaii.js"
+  },
+  {
+    "name": "Soái Ca Comic",
+    "fileName": "soaicacomic.js",
+    "key": "soaicacomic",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/soaicacomic.js"
+  },
+  {
+    "name": "Tè Le Truyện",
+    "fileName": "teletruyen.js",
+    "key": "teletruyen",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/teletruyen.js"
   }
 ]
