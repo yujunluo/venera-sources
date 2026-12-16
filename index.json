@@ -533,5 +533,75 @@
     "key": "boylove",
     "version": "1.0.0",
     "url": "https://yujunluo.github.io/venera-sources/boylove.js"
+  },
+  {
+    "name": "Weeb Central",
+    "fileName": "weebcentral.js",
+    "key": "weebcentral",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/weebcentral.js"
+  },
+  {
+    "name": "MangaFox",
+    "fileName": "mangafox.js",
+    "key": "mangafox",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/mangafox.js"
+  },
+  {
+    "name": "Aqua Manga",
+    "fileName": "aquamanga.js",
+    "key": "aquamanga",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/aquamanga.js"
+  },
+  {
+    "name": "BLKomik (DokiBL)",
+    "fileName": "blkomik.js",
+    "key": "blkomik",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/blkomik.js"
+  },
+  {
+    "name": "MangaWorld",
+    "fileName": "mangaworld.js",
+    "key": "mangaworld",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/mangaworld.js"
+  },
+  {
+    "name": "DaysNeo",
+    "fileName": "daysneo.js",
+    "key": "daysneo",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/daysneo.js"
+  },
+  {
+    "name": "くらげバンチ",
+    "fileName": "kuragebunch.js",
+    "key": "kuragebunch",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/kuragebunch.js"
+  },
+  {
+    "name": "コミックDAYS",
+    "fileName": "comicdays.js",
+    "key": "comicdays",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/comicdays.js"
+  },
+  {
+    "name": "Say Comics",
+    "fileName": "saycomic.js",
+    "key": "saycomic",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/saycomic.js"
+  },
+  {
+    "name": "コミックゼノン",
+    "fileName": "comiczenon.js",
+    "key": "comiczenon",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/comiczenon.js"
   }
 ]
