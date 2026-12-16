@@ -46,11 +46,11 @@ class TibiuComics extends ComicSource {
 
     key = "tibiucomics";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "18+", "直连"];
+    tags = ["A级", "18+", "直连"];
 
     url = "https://yujunluo.github.io/venera-sources/tibiucomics.js";
 
