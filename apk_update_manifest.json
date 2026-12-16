@@ -1,51 +1,51 @@
 {
   "versionName": "1.16.9",
-  "buildCode": 361,
-  "releaseTag": "1.16.9+361",
-  "publishedAt": "2026-12-16T14:58:21.131Z",
-  "targetSha256": "4501df7d7fba32e6cfbece77423ee2bc614ee5beccc17076351e8292a66e6c39",
-  "fullApkSize": 24309749,
-  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.9-361-arm64.apk",
+  "buildCode": 362,
+  "releaseTag": "1.16.9+362",
+  "publishedAt": "2026-12-16T15:56:14.708Z",
+  "targetSha256": "f167de366be2b158dbf4d33f2fd7839cc64c14f6af57c5847ca313cd4ead598c",
+  "fullApkSize": 24321165,
+  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.9-362-arm64.apk",
   "highlights": [
-    "全新漫画专用神经网络识图引擎（安装包直降7.4MB，精准召回日韩美漫气泡与悬空字）",
-    "按需多镜像竞速+HTTP Range多分块极速下载（自动复用超分运行时省8.6MB，下完自动出译文）",
-    "1:1双层像素擦除+最大内接矩形硬锁+AI精翻429自动退避重试"
+    "根治 AI 翻译风格提示词不生效与整页误退回机翻（编号字典对齐+最高优先级指令+动态表达温度+关弹窗自动保存并重翻当前页）",
+    "新增一键文风预设、当场漫画台词文风实测、Gemini 3.5 Flash-Lite 高额免费预设与降级机翻提醒",
+    "修复自动语种窄框韩漫/美漫漏识与离线整本 AI 并发限流"
   ],
   "deltas": [
     {
+      "baseSha256": "4501df7d7fba32e6cfbece77423ee2bc614ee5beccc17076351e8292a66e6c39",
+      "baseTag": "1.16.9+361",
+      "patchSize": 9181572,
+      "patchSha256": "1593b29b37b8d1f395a659ba2ffd20fbc9e204e42aed3d97bebf6452bb11fb8a",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-361-to-362.vdelta"
+    },
+    {
       "baseSha256": "05844d867e4be06004b643c284990848f12499ea8f966adf835cf00e89155cc1",
       "baseTag": "1.16.9+360",
-      "patchSize": 9333399,
-      "patchSha256": "9058a732c7f27d0a0c754eabfe597d8690c8bc193bf20e1599e37c652662419c",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-360-to-361.vdelta"
+      "patchSize": 9348513,
+      "patchSha256": "1eae0a0045803964140a67d07d87f2cc6fe5277309671231ad54cc1d2b889922",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-360-to-362.vdelta"
     },
     {
       "baseSha256": "6d32000c756499b278b709d17f30d9a040e6f12de1f6d791b2de97846e392421",
       "baseTag": "1.16.9+359",
-      "patchSize": 9333373,
-      "patchSha256": "7ee7d523aef1e79b67c23afacc42ada4984af119c2996e7c15e2f3dbca9dbea1",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-359-to-361.vdelta"
+      "patchSize": 9348512,
+      "patchSha256": "fc857c04e381ea50fc24c4b0c18bf5d0008095c82f3515dbb189c5f5709069a8",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-359-to-362.vdelta"
     },
     {
       "baseSha256": "4beafcf978e96d1173b19360cebab9c3e4087d55b1450fc279baa6d39950f3bf",
       "baseTag": "1.16.9+358",
-      "patchSize": 9333393,
-      "patchSha256": "de566777c68bb60b9458ec927e354d1a09ff11e5f7c1aa57c69f824b5b879163",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-358-to-361.vdelta"
+      "patchSize": 9348494,
+      "patchSha256": "b113dc6c1d86384aedd0fc49821ff58c9858eacf078865ddcc059127d1576b9f",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-358-to-362.vdelta"
     },
     {
       "baseSha256": "0929d01cea3ec0b6cf62f12027ed29d572b637dafbe8a689d2a21014ec912c4d",
       "baseTag": "1.16.9+357",
-      "patchSize": 9333404,
-      "patchSha256": "fe0aa3278f05977b70ab6f0b5fc88efa09adf54a9ad1664fa1702db2338b13d9",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-357-to-361.vdelta"
-    },
-    {
-      "baseSha256": "b8b6facf3110bdba9010916e81c5f2949e80901168342d1d5d6a36333fcf6a85",
-      "baseTag": "1.16.9+356",
-      "patchSize": 9333378,
-      "patchSha256": "8fffbf5f2efdfd26108a9f43dc1ea0562529254be9ad284d3583428aa166571c",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-356-to-361.vdelta"
+      "patchSize": 9348515,
+      "patchSha256": "329f84bcd3f4de314dd2e8c50d41941f0ba0db93d0a250121170d3d4f31a919b",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-357-to-362.vdelta"
     }
   ]
 }
