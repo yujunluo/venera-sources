@@ -1,35 +1,35 @@
 {
   "versionName": "1.16.9",
-  "buildCode": 351,
-  "releaseTag": "1.16.9+351",
-  "publishedAt": "2026-12-16T04:54:21.350Z",
-  "targetSha256": "b7920cadcda7869f13b07a49bbfc2799d5a80daa8841ae83cf9dcaa0dd2ca4a1",
-  "fullApkSize": 33003907,
-  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.9-351-arm64.apk",
+  "buildCode": 352,
+  "releaseTag": "1.16.9+352",
+  "publishedAt": "2026-12-16T05:07:34.774Z",
+  "targetSha256": "28ff81ff033c1032a517a8032784d628b04b811d3342dd644bd18d7b3af1dc79",
+  "fullApkSize": 33004567,
+  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.9-352-arm64.apk",
   "highlights": [
-    "五层严谨识图与兜底管线：逐词跨气泡黑线/跨底色切分杜绝串行、精准过滤霓虹招牌与框外小字水印、5射线防跨框合并、残墨二次扫描修补与译文防重叠保护。"
+    "严格级非对话过滤：底板掩码直接剔除高彩度霓虹像素、要求58%周长纯底色并严禁中灰彩底/未封闭背景字过审，同时支持82%超宽大气泡不断词合句。"
   ],
   "deltas": [
     {
+      "baseSha256": "b7920cadcda7869f13b07a49bbfc2799d5a80daa8841ae83cf9dcaa0dd2ca4a1",
+      "baseTag": "1.16.9+351",
+      "patchSize": 7152913,
+      "patchSha256": "6979553a407d58655ea06c019b88e477da9caa6668248f638937d984421dfe7c",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-351-to-352.vdelta"
+    },
+    {
       "baseSha256": "04f71654d7d1c0ba6938a27ef4215c6d5dbe107861ae3e66c0a93955f2c22e59",
       "baseTag": "1.16.9+350",
-      "patchSize": 7160172,
-      "patchSha256": "f5abcaac27b559948f2f3eaeabaf4595ba2c699513faab823ed0dede17deae65",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-350-to-351.vdelta"
+      "patchSize": 7153180,
+      "patchSha256": "c70033cbd5f09ab53722d87c708da545a59a81e3b336a1bdf26c76c9b2f5a04e",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-350-to-352.vdelta"
     },
     {
       "baseSha256": "3418de4ad66a991e95f4feecdb7aca83f2106637bbd5303bd34b7004904a80b3",
       "baseTag": "1.16.9+349",
-      "patchSize": 7160147,
-      "patchSha256": "ff14384284644e420edfd6bd1fe317ff479cc6fbbc119ceb10868cbc6ab067fe",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-349-to-351.vdelta"
-    },
-    {
-      "baseSha256": "f1b89964d4601a1647b27b81270aa4008ca31f377441c30e0d743c0a7f0ece70",
-      "baseTag": "1.16.9+348",
-      "patchSize": 7160125,
-      "patchSha256": "352e11758401084702931901526f5616fe9bb5c8fef28381321b228e51fa08be",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-348-to-351.vdelta"
+      "patchSize": 7153177,
+      "patchSha256": "5ce72c6255f8ca92930e8d51ae7b159e41ff3f528cf5e7d9b9d8cc697378a0ad",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-349-to-352.vdelta"
     }
   ]
 }
