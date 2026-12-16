@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "tag": "comic-ocr-packs-v1",
+  "packs": {
+    "ort_cpu_arm64": {
+      "id": "ort_cpu_arm64",
+      "fileName": "ort_cpu_arm64_v1.zip",
+      "sizeBytes": 9031525,
+      "sha256": "c0091cd8c3ad677ad155d7a42a48c94aa6cb6a4592d3a81f47c716849a51747a",
+      "downloadUrl": "https://github.com/yujunluo/venera-sources/releases/download/comic-ocr-packs-v1/ort_cpu_arm64_v1.zip"
+    },
+    "comic_ocr_det": {
+      "id": "comic_ocr_det",
+      "fileName": "comic_ocr_det_v1.zip",
+      "sizeBytes": 11943028,
+      "sha256": "27500a78c5f266e90ebe657ee87517067deadf69fab06dc0e44c0bc9a488f4ce",
+      "downloadUrl": "https://github.com/yujunluo/venera-sources/releases/download/comic-ocr-packs-v1/comic_ocr_det_v1.zip"
+    },
+    "comic_ocr_en": {
+      "id": "comic_ocr_en",
+      "fileName": "comic_ocr_en_v1.zip",
+      "sizeBytes": 7234719,
+      "sha256": "dc063417ffab62ec7547d37604ebc929b6ea0f4d8a21a708f29b51eecdce8f89",
+      "downloadUrl": "https://github.com/yujunluo/venera-sources/releases/download/comic-ocr-packs-v1/comic_ocr_en_v1.zip"
+    },
+    "comic_ocr_ja": {
+      "id": "comic_ocr_ja",
+      "fileName": "comic_ocr_ja_v1.zip",
+      "sizeBytes": 19140484,
+      "sha256": "de7f11d33022c9da77cb26b254977c6a9cd791a4b42f2f4c20f353a598596743",
+      "downloadUrl": "https://github.com/yujunluo/venera-sources/releases/download/comic-ocr-packs-v1/comic_ocr_ja_v1.zip"
+    },
+    "comic_ocr_ko": {
+      "id": "comic_ocr_ko",
+      "fileName": "comic_ocr_ko_v1.zip",
+      "sizeBytes": 8337225,
+      "sha256": "38e4ccf3b73750ea38f746e76ecbcf36243afed7ba2b8dcbb46f188bc475425c",
+      "downloadUrl": "https://github.com/yujunluo/venera-sources/releases/download/comic-ocr-packs-v1/comic_ocr_ko_v1.zip"
+    }
+  }
+}
