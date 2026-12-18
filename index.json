@@ -589,5 +589,19 @@
     "key": "comiczenon",
     "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/comiczenon.js"
+  },
+  {
+    "name": "Hentai Desi",
+    "fileName": "hentaidesi.js",
+    "key": "hentaidesi",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/hentaidesi.js"
+  },
+  {
+    "name": "CosplayRule34",
+    "fileName": "cosplayrule34.js",
+    "key": "cosplayrule34",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/cosplayrule34.js"
   }
 ]
