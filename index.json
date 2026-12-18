@@ -528,13 +528,6 @@
     "url": "https://yujunluo.github.io/venera-sources/manwame.js"
   },
   {
-    "name": "香香腐宅BoyLove",
-    "fileName": "boylove.js",
-    "key": "boylove",
-    "version": "1.0.1",
-    "url": "https://yujunluo.github.io/venera-sources/boylove.js"
-  },
-  {
     "name": "Weeb Central",
     "fileName": "weebcentral.js",
     "key": "weebcentral",
@@ -554,13 +547,6 @@
     "key": "aquamanga",
     "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/aquamanga.js"
-  },
-  {
-    "name": "BLKomik (DokiBL)",
-    "fileName": "blkomik.js",
-    "key": "blkomik",
-    "version": "1.0.1",
-    "url": "https://yujunluo.github.io/venera-sources/blkomik.js"
   },
   {
     "name": "MangaWorld",
