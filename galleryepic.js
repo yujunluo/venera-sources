@@ -46,7 +46,7 @@ class GalleryEpic extends ComicSource {
 
     key = "galleryepic";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
@@ -260,6 +260,50 @@ class GalleryEpic extends ComicSource {
             description: descParts.join(" · ")
         };
     }
+
+    async getTotalPages() {
+        try {
+            const html = await this.getHtml(this.baseUrl + "/zh/cosplays/1");
+            return this.maxCosplayPage(html, 1);
+        } catch (e) {
+            return 1;
+        }
+    }
+
+    // 站点本身没有搜索接口，按关键词在最新若干页列表里匹配标题
+    search = {
+        load: async (keyword, options, page) => {
+            const kw = String(keyword || "").trim().toLowerCase();
+            const p = Math.max(1, Number(page) || 1);
+            if (!kw || p > 1) return { comics: [], maxPage: 1 };
+            const total = await this.getTotalPages();
+            const limit = Math.min(total, 30);
+            const found = [];
+            const seen = {};
+            for (let start = 1; start <= limit && found.length < 60; start += 5) {
+                const batch = [];
+                for (let i = start; i < start + 5 && i <= limit; i++) batch.push(i);
+                const pages = await Promise.all(batch.map(async (n) => {
+                    try {
+                        return await this.fetchCosplays(n);
+                    } catch (e) {
+                        return { comics: [] };
+                    }
+                }));
+                for (const res of pages) {
+                    for (const c of (res && res.comics) || []) {
+                        const cid = String(c.id || "");
+                        if (!cid || seen[cid]) continue;
+                        seen[cid] = true;
+                        if (String(c.title || "").toLowerCase().indexOf(kw) !== -1) {
+                            found.push(c);
+                        }
+                    }
+                }
+            }
+            return { comics: found, maxPage: 1 };
+        }
+    };
 
     explore = [
         {
