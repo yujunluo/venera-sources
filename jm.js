@@ -44,9 +44,9 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.5"
+    version = "1.4.6"
 
-    tags = ["S级", "18+"]
+    tags = ["S级", "18+", "中文"]
 
     minAppVersion = "1.5.0"
 

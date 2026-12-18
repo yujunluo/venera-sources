@@ -42,9 +42,9 @@ class HComic extends ComicSource {
     // Unique id of the source
     key = "hcomic"
 
-    version = "1.0.2"
+    version = "1.0.3"
 
-    tags = ["A级", "18+"]
+    tags = ["A级", "18+", "中文"]
 
     minAppVersion = "1.6.0"
 

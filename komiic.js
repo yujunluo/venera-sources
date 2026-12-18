@@ -46,9 +46,9 @@ class Komiic extends ComicSource {
     // 唯一标识符
     key = "Komiic"
 
-    version = "1.0.7"
+    version = "1.0.8"
 
-    tags = ["A级", "日漫"]
+    tags = ["A级", "日漫", "中文"]
 
     minAppVersion = "1.0.0"
 

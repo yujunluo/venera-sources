@@ -41,9 +41,9 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga"
 
-    version = "1.4.9"
+    version = "1.4.10"
 
-    tags = ["S级", "综合"]
+    tags = ["S级", "综合", "中文"]
 
     minAppVersion = "1.6.0"
 

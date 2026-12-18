@@ -154,9 +154,9 @@ class Goda extends ComicSource {
   // 源唯一标识
   key = "goda"
 
-  version = "1.2.7"
+  version = "1.2.8"
 
-  tags = ["B级", "综合"]
+  tags = ["B级", "综合", "中文"]
 
   minAppVersion = "1.4.0"
 

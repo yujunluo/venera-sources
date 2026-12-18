@@ -48,11 +48,11 @@ class PixivManga extends ComicSource {
 
     key = "pixiv_manga";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "综合"];
+    tags = ["S级", "综合", "日文"];
 
     url = "https://yujunluo.github.io/venera-sources/pixiv_manga.js";
 

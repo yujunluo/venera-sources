@@ -46,11 +46,11 @@ class HentaiFox extends ComicSource {
 
     key = "hentaifox";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "18+"];
+    tags = ["S级", "18+", "英文"];
 
     url = "https://yujunluo.github.io/venera-sources/hentaifox.js";
 

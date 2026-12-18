@@ -48,11 +48,11 @@ class Guazimanhua extends ComicSource {
 
     key = "guazimanhua";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "国漫", "直连"];
+    tags = ["S级", "国漫", "中文", "直连"];
 
     url = "https://yujunluo.github.io/venera-sources/guazimanhua.js";
 

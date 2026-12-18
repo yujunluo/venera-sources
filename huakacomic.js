@@ -46,11 +46,11 @@ class HuakaComic extends ComicSource {
 
     key = "huakacomic";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "18+"];
+    tags = ["S级", "18+", "中文"];
 
     url = "https://yujunluo.github.io/venera-sources/huakacomic.js";
 

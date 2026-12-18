@@ -42,9 +42,9 @@ class ManHuaRen extends ComicSource {
 
     key = "manhuaren"
 
-    version = "1.0.5"
+    version = "1.0.6"
 
-    tags = ["A级", "综合", "直连"]
+    tags = ["A级", "综合", "中文", "直连"]
 
     minAppVersion = "1.6.0"
 

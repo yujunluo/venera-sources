@@ -39,8 +39,8 @@ class MXS extends ComicSource {
     // 漫画源基本信息
     name = "漫小肆";
     key = "mxs";
-    version = "1.0.2";
-    tags = ["B级", "18+", "韩漫"];
+    version = "1.0.3";
+    tags = ["B级", "18+", "韩漫", "中文"];
     minAppVersion = "1.5.0";
     url = "https://yujunluo.github.io/venera-sources/mxs.js";
 

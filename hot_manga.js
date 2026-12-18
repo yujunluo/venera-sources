@@ -48,9 +48,9 @@ class HotManga extends ComicSource {
 
     key = "hot_manga"
 
-    version = "1.0.3"
+    version = "1.0.4"
 
-    tags = ["S级", "综合"]
+    tags = ["S级", "综合", "中文"]
 
     minAppVersion = "1.6.0"
 

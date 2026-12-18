@@ -46,11 +46,11 @@ class Ikanmh extends ComicSource {
 
     key = "ikanmh";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["B级", "18+", "韩漫"];
+    tags = ["B级", "18+", "韩漫", "中文"];
 
     url = "https://yujunluo.github.io/venera-sources/ikanmh.js";
 

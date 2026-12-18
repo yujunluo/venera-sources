@@ -49,11 +49,11 @@ class Mhkami extends ComicSource {
 
     key = "mhkami";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "综合", "仅国内"];
+    tags = ["S级", "综合", "中文", "仅国内"];
 
     url = "https://yujunluo.github.io/venera-sources/mhkami.js";
 

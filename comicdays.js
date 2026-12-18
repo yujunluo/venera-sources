@@ -46,11 +46,11 @@ class ComicDays extends ComicSource {
 
     key = "comicdays";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["A级", "日漫", "直连"];
+    tags = ["A级", "日漫", "日文", "直连"];
 
     url = "https://yujunluo.github.io/venera-sources/comicdays.js";
 

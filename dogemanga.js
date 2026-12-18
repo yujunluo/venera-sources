@@ -46,11 +46,11 @@ class DogeManga extends ComicSource {
 
     key = "dogemanga";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "日漫", "仅国内"];
+    tags = ["S级", "日漫", "中文", "仅国内"];
 
     url = "https://yujunluo.github.io/venera-sources/dogemanga.js";
 

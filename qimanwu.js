@@ -48,11 +48,11 @@ class Qimanwu extends ComicSource {
 
     key = "qimanwu";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
-    tags = ["A级", "国漫", "仅国内"];
+    tags = ["A级", "国漫", "中文", "仅国内"];
 
     url = "https://yujunluo.github.io/venera-sources/qimanwu.js";
 

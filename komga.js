@@ -4,9 +4,9 @@ class Komga extends ComicSource {
 
 	key = "komga"
 
-	version = "1.0.2"
+	version = "1.0.3"
 
-	tags = ["自建库", "直连"]
+	tags = ["自建库", "多语", "直连"]
 
 	minAppVersion = "1.4.0"
 

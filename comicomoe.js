@@ -48,11 +48,11 @@ class Comicomoe extends ComicSource {
 
     key = "comicomoe";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
-    tags = ["A级", "综合", "直连"];
+    tags = ["A级", "综合", "英文", "直连"];
 
     url = "https://yujunluo.github.io/venera-sources/comicomoe.js";
 

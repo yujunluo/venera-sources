@@ -46,11 +46,11 @@ class Hanman18 extends ComicSource {
 
     key = "hanman18";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "18+", "直连"];
+    tags = ["S级", "18+", "中文", "直连"];
 
     url = "https://yujunluo.github.io/venera-sources/hanman18.js";
 

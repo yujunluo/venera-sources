@@ -42,9 +42,9 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.2.4";
+  version = "1.2.5";
 
-  tags = ["A级", "国漫"];
+  tags = ["A级", "国漫", "中文"];
 
   minAppVersion = "1.0.0";
 

@@ -3,49 +3,49 @@
     "name": "拷贝漫画",
     "fileName": "copy_manga.js",
     "key": "copy_manga",
-    "version": "1.4.9",
+    "version": "1.4.10",
     "url": "https://yujunluo.github.io/venera-sources/copy_manga.js"
   },
   {
     "name": "拷贝漫画(多账号)",
     "fileName": "copy_manga_multi_accounts.js",
     "key": "copy_manga_multi_accounts",
-    "version": "1.4.5",
+    "version": "1.4.6",
     "url": "https://yujunluo.github.io/venera-sources/copy_manga_multi_accounts.js"
   },
   {
     "name": "Komiic",
     "fileName": "komiic.js",
     "key": "Komiic",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "url": "https://yujunluo.github.io/venera-sources/komiic.js"
   },
   {
     "name": "包子漫画",
     "fileName": "baozi.js",
     "key": "baozi",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "url": "https://yujunluo.github.io/venera-sources/baozi.js"
   },
   {
     "name": "Picacg",
     "fileName": "picacg.js",
     "key": "picacg",
-    "version": "1.0.10",
+    "version": "1.0.11",
     "url": "https://yujunluo.github.io/venera-sources/picacg.js"
   },
   {
     "name": "nhentai",
     "fileName": "nhentai.js",
     "key": "nhentai",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "url": "https://yujunluo.github.io/venera-sources/nhentai.js"
   },
   {
     "name": "紳士漫畫",
     "fileName": "wnacg.js",
     "key": "wnacg",
-    "version": "1.0.11",
+    "version": "1.0.12",
     "description": "紳士漫畫漫畫源, 不能使用時請嘗試更換URL",
     "url": "https://yujunluo.github.io/venera-sources/wnacg.js"
   },
@@ -53,14 +53,14 @@
     "name": "ehentai",
     "fileName": "ehentai.js",
     "key": "ehentai",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "url": "https://yujunluo.github.io/venera-sources/ehentai.js"
   },
   {
     "name": "禁漫天堂",
     "fileName": "jm.js",
     "key": "jm",
-    "version": "1.4.5",
+    "version": "1.4.6",
     "description": "禁漫天堂漫畫源, 不能使用時請嘗試切換分流",
     "url": "https://yujunluo.github.io/venera-sources/jm.js"
   },
@@ -68,7 +68,7 @@
     "name": "MangaDex",
     "fileName": "manga_dex.js",
     "key": "manga_dex",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "description": "MangaDex漫画源（浏览免登录，发表论坛评论需登录论坛账号）",
     "url": "https://yujunluo.github.io/venera-sources/manga_dex.js"
   },
@@ -76,532 +76,532 @@
     "name": "hitomi.la",
     "fileName": "hitomi.js",
     "key": "hitomi",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "url": "https://yujunluo.github.io/venera-sources/hitomi.js"
   },
   {
     "name": "漫画柜",
     "fileName": "manhuagui.js",
     "key": "ManHuaGui",
-    "version": "1.2.7",
+    "version": "1.2.8",
     "url": "https://yujunluo.github.io/venera-sources/manhuagui.js"
   },
   {
     "name": "漫蛙吧",
     "fileName": "manwaba.js",
     "key": "manwaba",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "url": "https://yujunluo.github.io/venera-sources/manwaba.js"
   },
   {
     "name": "Lanraragi",
     "fileName": "lanraragi.js",
     "key": "lanraragi",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "url": "https://yujunluo.github.io/venera-sources/lanraragi.js"
   },
   {
     "name": "Komga",
     "fileName": "komga.js",
     "key": "komga",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/komga.js"
   },
   {
     "name": "GoDa漫画",
     "fileName": "goda.js",
     "key": "goda",
-    "version": "1.2.7",
+    "version": "1.2.8",
     "url": "https://yujunluo.github.io/venera-sources/goda.js"
   },
   {
     "name": "18漫画",
     "fileName": "mh18.js",
     "key": "mh18",
-    "version": "2.0.4",
+    "version": "2.0.5",
     "url": "https://yujunluo.github.io/venera-sources/mh18.js"
   },
   {
     "name": "漫小肆",
     "fileName": "mxs.js",
     "key": "mxs",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/mxs.js"
   },
   {
     "name": "漫画人",
     "fileName": "manhuaren.js",
     "key": "manhuaren",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "url": "https://yujunluo.github.io/venera-sources/manhuaren.js"
   },
   {
     "name": "H-Comic",
     "fileName": "hcomic.js",
     "key": "hcomic",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/hcomic.js"
   },
   {
     "name": "jcomic.net",
     "fileName": "jcomic.js",
     "key": "jcomic",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "url": "https://yujunluo.github.io/venera-sources/jcomic.js"
   },
   {
     "name": "热辣漫画",
     "fileName": "hot_manga.js",
     "key": "hot_manga",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "url": "https://yujunluo.github.io/venera-sources/hot_manga.js"
   },
   {
     "name": "Kavita",
     "fileName": "kavita.js",
     "key": "kavita",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/kavita.js"
   },
   {
     "name": "动漫屋",
     "fileName": "dm5.js",
     "key": "dm5",
-    "version": "7.0.6",
+    "version": "7.0.7",
     "url": "https://yujunluo.github.io/venera-sources/dm5.js"
   },
   {
     "name": "MangaBZ",
     "fileName": "mangabz.js",
     "key": "mangabz",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/mangabz.js"
   },
   {
     "name": "漫本",
     "fileName": "manben.js",
     "key": "manben",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/manben.js"
   },
   {
     "name": "来漫画",
     "fileName": "laimanhua.js",
     "key": "laimanhua",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/laimanhua.js"
   },
   {
     "name": "卡拉漫画",
     "fileName": "kalamanhua.js",
     "key": "kalamanhua",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "url": "https://yujunluo.github.io/venera-sources/kalamanhua.js"
   },
   {
     "name": "漫画大湿",
     "fileName": "mhds6.js",
     "key": "mhds6",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "url": "https://yujunluo.github.io/venera-sources/mhds6.js"
   },
   {
     "name": "大鸟禁漫",
     "fileName": "daniao5.js",
     "key": "daniao5",
-    "version": "1.1.3",
+    "version": "1.1.4",
     "url": "https://yujunluo.github.io/venera-sources/daniao5.js"
   },
   {
     "name": "177漫畫",
     "fileName": "pica177.js",
     "key": "pica177",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/pica177.js"
   },
   {
     "name": "3Hentai",
     "fileName": "hentai3.js",
     "key": "hentai3",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/hentai3.js"
   },
   {
     "name": "布丁漫画",
     "fileName": "budingmanhua.js",
     "key": "budingmanhua",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/budingmanhua.js"
   },
   {
     "name": "動漫戲說",
     "fileName": "acgn.js",
     "key": "acgn",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/acgn.js"
   },
   {
     "name": "瓜子漫画",
     "fileName": "guazimanhua.js",
     "key": "guazimanhua",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/guazimanhua.js"
   },
   {
     "name": "花火漫画",
     "fileName": "hanabimanga.js",
     "key": "hanabimanga",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/hanabimanga.js"
   },
   {
     "name": "花咔漫畫",
     "fileName": "huakacomic.js",
     "key": "huakacomic",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/huakacomic.js"
   },
   {
     "name": "六漫画",
     "fileName": "liumanhua.js",
     "key": "liumanhua",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/liumanhua.js"
   },
   {
     "name": "漫画1234",
     "fileName": "wmh1234.js",
     "key": "wmh1234",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/wmh1234.js"
   },
   {
     "name": "漫画社",
     "fileName": "manhuashe.js",
     "key": "manhuashe",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/manhuashe.js"
   },
   {
     "name": "漫畫狗",
     "fileName": "dogemanga.js",
     "key": "dogemanga",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/dogemanga.js"
   },
   {
     "name": "漫神",
     "fileName": "mhkami.js",
     "key": "mhkami",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/mhkami.js"
   },
   {
     "name": "鸟鸟韩漫",
     "fileName": "nnhanman.js",
     "key": "nnhanman",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/nnhanman.js"
   },
   {
     "name": "奇漫屋",
     "fileName": "qimanwu.js",
     "key": "qimanwu",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/qimanwu.js"
   },
   {
     "name": "嬉皮漫畫",
     "fileName": "xipimanhua.js",
     "key": "xipimanhua",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/xipimanhua.js"
   },
   {
     "name": "云虫漫画",
     "fileName": "cloudinsect.js",
     "key": "cloudinsect",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/cloudinsect.js"
   },
   {
     "name": "再漫画",
     "fileName": "zaimanhua.js",
     "key": "zaimanhua",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/zaimanhua.js"
   },
   {
     "name": "Ahri Gallery",
     "fileName": "ahrigallery.js",
     "key": "ahrigallery",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/ahrigallery.js"
   },
   {
     "name": "ComicFury",
     "fileName": "comicfury.js",
     "key": "comicfury",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/comicfury.js"
   },
   {
     "name": "Comico.moe",
     "fileName": "comicomoe.js",
     "key": "comicomoe",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/comicomoe.js"
   },
   {
     "name": "GlobalComix",
     "fileName": "globalcomix.js",
     "key": "globalcomix",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/globalcomix.js"
   },
   {
     "name": "HentaiFox",
     "fileName": "hentaifox.js",
     "key": "hentaifox",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/hentaifox.js"
   },
   {
     "name": "MangaBall",
     "fileName": "mangaball.js",
     "key": "mangaball",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/mangaball.js"
   },
   {
     "name": "NamiComi",
     "fileName": "namicomi.js",
     "key": "namicomi",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/namicomi.js"
   },
   {
     "name": "ToonSpace",
     "fileName": "toonspace.js",
     "key": "toonspace",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/toonspace.js"
   },
   {
     "name": "Swarm",
     "fileName": "swarm_comic.js",
     "key": "swarm_comic",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/swarm_comic.js"
   },
   {
     "name": "俊美图",
     "fileName": "meijuntu.js",
     "key": "meijuntu",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/meijuntu.js"
   },
   {
     "name": "高清炮图",
     "fileName": "gaoqingpao.js",
     "key": "gaoqingpao",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/gaoqingpao.js"
   },
   {
     "name": "Gallery Epic",
     "fileName": "galleryepic.js",
     "key": "galleryepic",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/galleryepic.js"
   },
   {
     "name": "Pixiv漫画",
     "fileName": "pixiv_manga.js",
     "key": "pixiv_manga",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/pixiv_manga.js"
   },
   {
     "name": "秀人图集",
     "fileName": "xiutaku.js",
     "key": "xiutaku",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/xiutaku.js"
   },
   {
     "name": "米卡插画",
     "fileName": "mikagogo.js",
     "key": "mikagogo",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/mikagogo.js"
   },
   {
     "name": "Photos18",
     "fileName": "photos18.js",
     "key": "photos18",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/photos18.js"
   },
   {
     "name": "秀色女神",
     "fileName": "xsnvshen.js",
     "key": "xsnvshen",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/xsnvshen.js"
   },
   {
     "name": "我爱漫画",
     "fileName": "woimh.js",
     "key": "woimh",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/woimh.js"
   },
   {
     "name": "漫小肆韓漫",
     "fileName": "ikanmh.js",
     "key": "ikanmh",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/ikanmh.js"
   },
   {
     "name": "极速漫画",
     "fileName": "jisumanhua.js",
     "key": "jisumanhua",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/jisumanhua.js"
   },
   {
     "name": "龙禁漫",
     "fileName": "long52.js",
     "key": "long52",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/long52.js"
   },
   {
     "name": "漫画屋",
     "fileName": "mhua5.js",
     "key": "mhua5",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/mhua5.js"
   },
   {
     "name": "Tibiu Comics",
     "fileName": "tibiucomics.js",
     "key": "tibiucomics",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/tibiucomics.js"
   },
   {
     "name": "Hanman18",
     "fileName": "hanman18.js",
     "key": "hanman18",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/hanman18.js"
   },
   {
     "name": "Zero搬运网",
     "fileName": "zerobyw.js",
     "key": "zerobyw",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/zerobyw.js"
   },
   {
     "name": "肉漫屋",
     "fileName": "rouman5.js",
     "key": "rouman5",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/rouman5.js"
   },
   {
     "name": "Rehanman",
     "fileName": "rehanman.js",
     "key": "rehanman",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/rehanman.js"
   },
   {
     "name": "漫蛙漫画(manwame)",
     "fileName": "manwame.js",
     "key": "manwame",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/manwame.js"
   },
   {
     "name": "香香腐宅BoyLove",
     "fileName": "boylove.js",
     "key": "boylove",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/boylove.js"
   },
   {
     "name": "Weeb Central",
     "fileName": "weebcentral.js",
     "key": "weebcentral",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/weebcentral.js"
   },
   {
     "name": "MangaFox",
     "fileName": "mangafox.js",
     "key": "mangafox",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/mangafox.js"
   },
   {
     "name": "Aqua Manga",
     "fileName": "aquamanga.js",
     "key": "aquamanga",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/aquamanga.js"
   },
   {
     "name": "BLKomik (DokiBL)",
     "fileName": "blkomik.js",
     "key": "blkomik",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/blkomik.js"
   },
   {
     "name": "MangaWorld",
     "fileName": "mangaworld.js",
     "key": "mangaworld",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/mangaworld.js"
   },
   {
     "name": "DaysNeo",
     "fileName": "daysneo.js",
     "key": "daysneo",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/daysneo.js"
   },
   {
     "name": "くらげバンチ",
     "fileName": "kuragebunch.js",
     "key": "kuragebunch",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/kuragebunch.js"
   },
   {
     "name": "コミックDAYS",
     "fileName": "comicdays.js",
     "key": "comicdays",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/comicdays.js"
   },
   {
     "name": "Say Comics",
     "fileName": "saycomic.js",
     "key": "saycomic",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/saycomic.js"
   },
   {
     "name": "コミックゼノン",
     "fileName": "comiczenon.js",
     "key": "comiczenon",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/comiczenon.js"
   }
 ]

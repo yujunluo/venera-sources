@@ -45,11 +45,11 @@ class Wmh1234 extends ComicSource {
 
     key = "wmh1234";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
-    tags = ["A级", "综合"];
+    tags = ["A级", "综合", "中文"];
 
     url = "https://yujunluo.github.io/venera-sources/wmh1234.js";
 

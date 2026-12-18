@@ -44,9 +44,9 @@ class Wnacg extends ComicSource {
     // unique id of the source
     key = "wnacg"
 
-    version = "1.0.11"
+    version = "1.0.12"
 
-    tags = ["S级", "18+", "直连"]
+    tags = ["S级", "18+", "中文", "直连"]
 
     minAppVersion = "1.0.0"
 

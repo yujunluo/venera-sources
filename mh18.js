@@ -57,9 +57,9 @@ class MH18 extends ComicSource {
 
     key = "mh18"
 
-    version = "2.0.4"
+    version = "2.0.5"
 
-    tags = ["A级", "18+", "韩漫"]
+    tags = ["A级", "18+", "韩漫", "中文"]
 
     minAppVersion = "1.6.3"
 

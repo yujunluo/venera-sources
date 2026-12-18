@@ -46,11 +46,11 @@ class NNHanman extends ComicSource {
 
     key = "nnhanman";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "18+", "韩漫"];
+    tags = ["S级", "18+", "韩漫", "中文"];
 
     url = "https://yujunluo.github.io/venera-sources/nnhanman.js";
 

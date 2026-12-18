@@ -46,11 +46,11 @@ class ComicFury extends ComicSource {
 
     key = "comicfury";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "综合", "直连"];
+    tags = ["S级", "综合", "英文", "直连"];
 
     url = "https://yujunluo.github.io/venera-sources/comicfury.js";
 

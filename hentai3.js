@@ -47,11 +47,11 @@ class Hentai3 extends ComicSource {
 
     key = "hentai3";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["A级", "18+", "直连"];
+    tags = ["A级", "18+", "英文", "直连"];
 
     url = "https://yujunluo.github.io/venera-sources/hentai3.js";
 

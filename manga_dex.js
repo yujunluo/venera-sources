@@ -46,9 +46,9 @@ class MangaDex extends ComicSource {
     // unique id of the source
     key = "manga_dex"
 
-    version = "1.2.4"
+    version = "1.2.5"
 
-    tags = ["S级", "综合"]
+    tags = ["S级", "综合", "多语"]
 
     minAppVersion = "1.6.0"
 

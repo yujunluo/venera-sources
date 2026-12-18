@@ -44,9 +44,9 @@ class Nhentai extends ComicSource {
     // unique id of the source
     key = "nhentai"
 
-    version = "1.1.2"
+    version = "1.1.3"
 
-    tags = ["S级", "18+"]
+    tags = ["S级", "18+", "多语"]
 
     minAppVersion = "1.0.0"
 

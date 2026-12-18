@@ -1026,9 +1026,9 @@ class Hitomi extends ComicSource {
   // unique id of the source
   key = "hitomi";
 
-  version = "1.1.4";
+  version = "1.1.5";
 
-  tags = ["S级", "18+"];
+  tags = ["S级", "18+", "多语"];
 
   minAppVersion = "1.4.6";
 

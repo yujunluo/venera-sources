@@ -47,11 +47,11 @@ class MangaBall extends ComicSource {
 
     key = "mangaball";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
-    tags = ["S级", "综合", "仅国内"];
+    tags = ["S级", "综合", "多语", "仅国内"];
 
     url = "https://yujunluo.github.io/venera-sources/mangaball.js";
 

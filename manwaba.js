@@ -46,9 +46,9 @@ class ManWaBa extends ComicSource {
   // unique id of the source
   key = "manwaba";
 
-  version = "1.2.3";
+  version = "1.2.4";
 
-  tags = ["A级", "18+", "韩漫"];
+  tags = ["A级", "18+", "韩漫", "中文"];
 
   minAppVersion = "1.4.0";
 

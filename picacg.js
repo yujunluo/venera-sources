@@ -40,9 +40,9 @@ class Picacg extends ComicSource {
 
     key = "picacg"
 
-    version = "1.0.10"
+    version = "1.0.11"
 
-    tags = ["A级", "18+"]
+    tags = ["A级", "18+", "中文"]
 
     minAppVersion = "1.0.0"
 

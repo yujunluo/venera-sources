@@ -45,11 +45,11 @@ class Acgn extends ComicSource {
 
     key = "acgn";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
-    tags = ["A级", "日漫", "直连"];
+    tags = ["A级", "日漫", "中文", "直连"];
 
     url = "https://yujunluo.github.io/venera-sources/acgn.js";
 
