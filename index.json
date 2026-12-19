@@ -603,5 +603,12 @@
     "key": "cosplayrule34",
     "version": "1.0.0",
     "url": "https://yujunluo.github.io/venera-sources/cosplayrule34.js"
+  },
+  {
+    "name": "WEBTOON 官方",
+    "fileName": "webtoons.js",
+    "key": "webtoons",
+    "version": "1.0.0",
+    "url": "https://yujunluo.github.io/venera-sources/webtoons.js"
   }
 ]
