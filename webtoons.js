@@ -1,6 +1,6 @@
 /**
  * WEBTOON 官方 (webtoons.com) Venera 漫画源
- * 版本: 1.0.0
+ * 版本: 1.0.1
  * 协议: 官方英文站 HTML 发现/分类/搜索/详情/章节解析，图床 webtoon-phinf.pstatic.net 需带 Referer
  */
 
@@ -45,7 +45,7 @@ class Webtoon extends ComicSource {
 
     key = "webtoons";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
@@ -250,16 +250,46 @@ class Webtoon extends ComicSource {
         }
     ];
 
+    parseSearchCount(html) {
+        const m = String(html || "").match(/<em class="number">([\d,]+)<\/em>/);
+        if (!m) return 0;
+        const n = parseInt(m[1].replace(/,/g, ""), 10);
+        return isNaN(n) ? 0 : n;
+    }
+
     search = {
         load: async (keyword, options, page) => {
             const kw = String(keyword || "").trim();
             const p = Math.max(1, Number(page) || 1);
             if (!kw) return { comics: [], maxPage: 1 };
-            if (p > 1) return { comics: [], maxPage: 1 };
-            const url = this.baseUrl + "/en/search/originals?keyword=" + encodeURIComponent(kw);
-            const html = await this.getHtml(url);
-            const comics = this.parseCards(html);
-            return { comics: comics, maxPage: 1 };
+            const enc = encodeURIComponent(kw);
+            const cvUrl = this.baseUrl + "/en/search/canvas?keyword=" + enc + (p > 1 ? "&page=" + p : "");
+            const orgUrl = this.baseUrl + "/en/search/originals?keyword=" + enc;
+            const safe = async (u) => {
+                try { return await this.getHtml(u); } catch (e) { return ""; }
+            };
+            const both = await Promise.all([
+                safe(cvUrl),
+                p === 1 ? safe(orgUrl) : Promise.resolve("")
+            ]);
+            const cvHtml = both[0];
+            const orgHtml = both[1];
+            if (!cvHtml && !orgHtml) throw new Error("WEBTOON 搜索请求失败：请检查网络或代理后重试");
+            const orgComics = orgHtml ? this.parseCards(orgHtml) : [];
+            const cvComics = cvHtml ? this.parseCards(cvHtml) : [];
+            const comics = [];
+            const seen = {};
+            const merged = orgComics.concat(cvComics);
+            for (let i = 0; i < merged.length; i++) {
+                const c = merged[i];
+                if (!c || !c.id || seen[c.id]) continue;
+                seen[c.id] = true;
+                comics.push(c);
+            }
+            let maxPage = 1;
+            const total = this.parseSearchCount(cvHtml);
+            if (total > 0 && cvComics.length > 0) maxPage = Math.min(50, Math.max(1, Math.ceil(total / 30)));
+            return { comics: comics, maxPage: maxPage };
         }
     };
 
