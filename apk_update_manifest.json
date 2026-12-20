@@ -1,50 +1,49 @@
 {
   "versionName": "1.16.11",
-  "buildCode": 404,
-  "releaseTag": "1.16.11+404",
-  "publishedAt": "2026-12-20T11:37:46.341Z",
-  "targetSha256": "f4771f5fcbf94d56fd3f85fd3d144df126eb687e7ae6567ab25cf706072fd79a",
-  "fullApkSize": 40965493,
-  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.11-404-arm64.apk",
+  "buildCode": 405,
+  "releaseTag": "1.16.11+405",
+  "publishedAt": "2026-12-20T13:29:06.533Z",
+  "targetSha256": "13a175461a718d80d328f126e3b2e8514fbf5ff1601bdaba18d81d720e9d5604",
+  "fullApkSize": 25474209,
+  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.11-405-arm64.apk",
   "highlights": [
-    "重铸无框艺术字擦除（洋葱皮PDE+夹缝内腔排除+边缝光晕吸附），CLOMP/Chiiii/SMACK 不发黄不黑块且封闭气泡零回归",
-    "缓存升 v50 自动重绘"
+    "修复浅底黑字（WHISPER）反黑块与刺猬白气泡角灰块（缓存升 v51），并恢复纯 64 位 arm64-v8a 精简包"
   ],
   "deltas": [
     {
+      "baseSha256": "f4771f5fcbf94d56fd3f85fd3d144df126eb687e7ae6567ab25cf706072fd79a",
+      "baseTag": "1.16.11+404",
+      "patchSize": 7108076,
+      "patchSha256": "7ea7681b50d90a360d320e93addceccb46fcdf7879b93c9982867885b9d99893",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-404-to-405.vdelta"
+    },
+    {
       "baseSha256": "6a3918e7b54e4e05fa25cbe2faa62e7cc7a736510c75dae7d2b65050accf44e0",
       "baseTag": "1.16.11+403",
-      "patchSize": 22549452,
-      "patchSha256": "0804bbeb9ec8091743b7a88ec4c54a600aa8c4b98141e4c4a71fe21ad334031e",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-403-to-404.vdelta"
+      "patchSize": 7108375,
+      "patchSha256": "b96421e65240e59030ae0c854f55d9aad33213604420337d52bc3aaa4598aec3",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-403-to-405.vdelta"
     },
     {
       "baseSha256": "b9948bdac8be0f1cb3512207911d54ef8f8690917d61e1cc67feec94526ba263",
       "baseTag": "1.16.11+402",
-      "patchSize": 22549470,
-      "patchSha256": "a2c9ab4f0774fda3ba9b7b8152d7bec689fec6416502504f46f806a62f6749e2",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-402-to-404.vdelta"
+      "patchSize": 7108397,
+      "patchSha256": "8e17c8792d607b844416da3c66d99e88d8b4229122daa2377533bd14576445f4",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-402-to-405.vdelta"
     },
     {
       "baseSha256": "e6d48b54b9f083a3fe58bff7eb20b8486668a4af7a1578ee273d4d8bc5e01930",
       "baseTag": "1.16.11+401",
-      "patchSize": 22549472,
-      "patchSha256": "66c590a478c59514975e90a9e76773d296c5be56d193772e1fd49e0b6eb75ddd",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-401-to-404.vdelta"
+      "patchSize": 7108396,
+      "patchSha256": "5e9c7e4811e49f8ef73c4961d354b5fa035b5e70e07b394e3f93f19c73c3c73c",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-401-to-405.vdelta"
     },
     {
       "baseSha256": "c030de9d8c5de54097da3ba4ff0163497d88686e7aaa637704c954700c7f8200",
       "baseTag": "1.16.11+400",
-      "patchSize": 22548558,
-      "patchSha256": "e14c1d7b33f42efe702bf257ad697de65a873bcb125d673235f4623bd4d1c80d",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-400-to-404.vdelta"
-    },
-    {
-      "baseSha256": "38825fd542bee97c42493ad023598265fefde97963db1b1b3a6a53dab08893a4",
-      "baseTag": "1.16.11+399",
-      "patchSize": 22549440,
-      "patchSha256": "37767dd06399e0ea62f209e211d384f1e52e2829c762cbd12cc5dd9830ddd16d",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-399-to-404.vdelta"
+      "patchSize": 7108116,
+      "patchSha256": "22e57eb99dfeee21f2c55caa112c12167d6591da224f115765c211b034c8e4d0",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-400-to-405.vdelta"
     }
   ]
 }
