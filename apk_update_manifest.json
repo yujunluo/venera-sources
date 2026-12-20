@@ -1,49 +1,49 @@
 {
   "versionName": "1.16.11",
-  "buildCode": 405,
-  "releaseTag": "1.16.11+405",
-  "publishedAt": "2026-12-20T13:29:06.533Z",
-  "targetSha256": "13a175461a718d80d328f126e3b2e8514fbf5ff1601bdaba18d81d720e9d5604",
-  "fullApkSize": 25474209,
-  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.11-405-arm64.apk",
+  "buildCode": 406,
+  "releaseTag": "1.16.11+406",
+  "publishedAt": "2026-12-20T13:52:35.009Z",
+  "targetSha256": "c18ab0c60f73f33e65dada8019a4768c51d7d507785a8f649fe1b98832dff95e",
+  "fullApkSize": 25474465,
+  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.11-406-arm64.apk",
   "highlights": [
-    "修复浅底黑字（WHISPER）反黑块与刺猬白气泡角灰块（缓存升 v51），并恢复纯 64 位 arm64-v8a 精简包"
+    "根治刺猬气泡白方框切刺（80/223）与角灰块（56/223）：!watertight 气泡改用字形级纯白 PNG 补丁+中心种子吸附（缓存升 v52）"
   ],
   "deltas": [
     {
+      "baseSha256": "13a175461a718d80d328f126e3b2e8514fbf5ff1601bdaba18d81d720e9d5604",
+      "baseTag": "1.16.11+405",
+      "patchSize": 7106144,
+      "patchSha256": "01c91131b982edce51d80717fd2450ea68e3e6707833720412b37fc58d09f01c",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-405-to-406.vdelta"
+    },
+    {
       "baseSha256": "f4771f5fcbf94d56fd3f85fd3d144df126eb687e7ae6567ab25cf706072fd79a",
       "baseTag": "1.16.11+404",
-      "patchSize": 7108076,
-      "patchSha256": "7ea7681b50d90a360d320e93addceccb46fcdf7879b93c9982867885b9d99893",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-404-to-405.vdelta"
+      "patchSize": 7109352,
+      "patchSha256": "542cc6fe72384683ad1513d9652954ce7a0aa6d94ed3389b9cbef9c9a3865c35",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-404-to-406.vdelta"
     },
     {
       "baseSha256": "6a3918e7b54e4e05fa25cbe2faa62e7cc7a736510c75dae7d2b65050accf44e0",
       "baseTag": "1.16.11+403",
-      "patchSize": 7108375,
-      "patchSha256": "b96421e65240e59030ae0c854f55d9aad33213604420337d52bc3aaa4598aec3",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-403-to-405.vdelta"
+      "patchSize": 7109567,
+      "patchSha256": "ca0019f587effe056c260d11fc4f44968f01cd29ee4e3500c6671bea2858d621",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-403-to-406.vdelta"
     },
     {
       "baseSha256": "b9948bdac8be0f1cb3512207911d54ef8f8690917d61e1cc67feec94526ba263",
       "baseTag": "1.16.11+402",
-      "patchSize": 7108397,
-      "patchSha256": "8e17c8792d607b844416da3c66d99e88d8b4229122daa2377533bd14576445f4",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-402-to-405.vdelta"
+      "patchSize": 7109542,
+      "patchSha256": "96028f182022770e55104614011403c6776d1b5823670527c21b8c74977b66ab",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-402-to-406.vdelta"
     },
     {
       "baseSha256": "e6d48b54b9f083a3fe58bff7eb20b8486668a4af7a1578ee273d4d8bc5e01930",
       "baseTag": "1.16.11+401",
-      "patchSize": 7108396,
-      "patchSha256": "5e9c7e4811e49f8ef73c4961d354b5fa035b5e70e07b394e3f93f19c73c3c73c",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-401-to-405.vdelta"
-    },
-    {
-      "baseSha256": "c030de9d8c5de54097da3ba4ff0163497d88686e7aaa637704c954700c7f8200",
-      "baseTag": "1.16.11+400",
-      "patchSize": 7108116,
-      "patchSha256": "22e57eb99dfeee21f2c55caa112c12167d6591da224f115765c211b034c8e4d0",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-400-to-405.vdelta"
+      "patchSize": 7109582,
+      "patchSha256": "16c406e1e6c441db32d8ad632ca53377883d1d1e4a4044dcfdfe911e25985e0d",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-401-to-406.vdelta"
     }
   ]
 }
