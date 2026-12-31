@@ -46,7 +46,7 @@ class GalleryEpic extends ComicSource {
 
     key = "galleryepic";
 
-    version = "1.0.2";
+    version = "1.0.3";
 
     minAppVersion = "1.4.0";
 
@@ -55,6 +55,8 @@ class GalleryEpic extends ComicSource {
     url = "https://yujunluo.github.io/venera-sources/galleryepic.js";
 
     UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+    _cosplayPageCache = new Map();
 
     get baseUrl() {
         return "https://galleryepic.com";
@@ -159,14 +161,22 @@ class GalleryEpic extends ComicSource {
 
     async fetchCosplays(page) {
         const p = Math.max(1, Number(page) || 1);
+        const cached = this._cosplayPageCache.get(p);
+        if (cached && Date.now() - cached.ts < 5 * 60 * 1000) {
+            return cached.data;
+        }
         const html = await this.getHtml(this.baseUrl + "/zh/cosplays/" + p);
-        const comics = this.parseCosplayCards(html);
+        let comics = this.parseCosplayCards(html);
         let maxPage = this.maxCosplayPage(html, p);
         if (comics.length === 0) {
             const fallback = this.parseCosplayLinks(html);
-            if (fallback.length > 0) return { comics: fallback, maxPage: maxPage };
+            if (fallback.length > 0) comics = fallback;
         }
-        return { comics: comics, maxPage: maxPage };
+        const result = { comics: comics, maxPage: maxPage };
+        if (comics.length > 0) {
+            this._cosplayPageCache.set(p, { ts: Date.now(), data: result });
+        }
+        return result;
     }
 
     async fetchParody(parodyId, page) {
@@ -262,44 +272,75 @@ class GalleryEpic extends ComicSource {
     }
 
     async getTotalPages() {
+        const cached = this._cosplayPageCache.get(1);
+        if (cached && cached.data && cached.data.maxPage) {
+            return cached.data.maxPage;
+        }
         try {
-            const html = await this.getHtml(this.baseUrl + "/zh/cosplays/1");
-            return this.maxCosplayPage(html, 1);
+            const res = await this.fetchCosplays(1);
+            return res.maxPage || 1;
         } catch (e) {
             return 1;
         }
     }
 
-    // 站点本身没有搜索接口，按关键词在最新若干页列表里匹配标题
+    // 站点无独立搜索端点：结合作品分类精准映射 + 内存缓存的最新图集列表检索，避免重复请求触发限流
     search = {
         load: async (keyword, options, page) => {
             const kw = String(keyword || "").trim().toLowerCase();
             const p = Math.max(1, Number(page) || 1);
             if (!kw || p > 1) return { comics: [], maxPage: 1 };
-            const total = await this.getTotalPages();
-            const limit = Math.min(total, 30);
+
             const found = [];
             const seen = {};
-            for (let start = 1; start <= limit && found.length < 60; start += 5) {
-                const batch = [];
-                for (let i = start; i < start + 5 && i <= limit; i++) batch.push(i);
-                const pages = await Promise.all(batch.map(async (n) => {
-                    try {
-                        return await this.fetchCosplays(n);
-                    } catch (e) {
-                        return { comics: [] };
-                    }
-                }));
-                for (const res of pages) {
-                    for (const c of (res && res.comics) || []) {
-                        const cid = String(c.id || "");
-                        if (!cid || seen[cid]) continue;
+            const addList = (arr, filterFn) => {
+                for (const c of arr || []) {
+                    const cid = String(c && c.id || "");
+                    if (!cid || seen[cid]) continue;
+                    if (!filterFn || filterFn(c)) {
                         seen[cid] = true;
-                        if (String(c.title || "").toLowerCase().indexOf(kw) !== -1) {
-                            found.push(c);
-                        }
+                        found.push(c);
                     }
                 }
+            };
+
+            // 1. 若关键词命中已知作品名（含别名如「恋爱」->「更衣人偶坠入爱河」），直接拉取对应作品分类
+            const parodyAliases = [
+                { keys: ["恋爱", "love", "更衣人偶", "marin", "喜多川"], id: "62" },
+                { keys: ["碧蓝", "azur"], id: "5" },
+                { keys: ["fate", "fgo"], id: "1" },
+                { keys: ["蔚蓝", "blue archive"], id: "72" },
+                { keys: ["原神", "genshin"], id: "10" },
+                { keys: ["妮姬", "nikke"], id: "303" },
+                { keys: ["崩坏", "honkai", "星穹"], id: "4" },
+                { keys: ["明日方舟", "arknights"], id: "15" },
+                { keys: ["从零", "re:zero", "rem", "雷姆"], id: "34" },
+                { keys: ["尼尔", "nier", "2b"], id: "27" },
+                { keys: ["鸣潮", "wuthering"], id: "360" },
+                { keys: ["hololive"], id: "112" },
+                { keys: ["绝区零", "zzz"], id: "350" },
+                { keys: ["死或生", "doa"], id: "9" },
+            ];
+            for (const entry of parodyAliases) {
+                if (entry.keys.some(k => kw.indexOf(k) !== -1 || (kw.length >= 2 && k.indexOf(kw) !== -1))) {
+                    try {
+                        const pres = await this.fetchParody(entry.id, 1);
+                        addList(pres.comics, null);
+                    } catch (_) {}
+                }
+            }
+            if (found.length > 0) {
+                return { comics: found, maxPage: 1 };
+            }
+
+            // 2. 串行扫描缓存的最新 3 页（75 套图集，避免并发请求触发源站 Cloudflare 429 限流）
+            const total = await this.getTotalPages();
+            const limit = Math.min(total, 3);
+            for (let n = 1; n <= limit && found.length < 40; n++) {
+                try {
+                    const res = await this.fetchCosplays(n);
+                    addList(res && res.comics, (c) => String(c.title || "").toLowerCase().indexOf(kw) !== -1);
+                } catch (_) {}
             }
             return { comics: found, maxPage: 1 };
         }

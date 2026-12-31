@@ -42,7 +42,7 @@ class ManHuaGui extends ComicSource {
 
   key = "ManHuaGui";
 
-  version = "1.2.8";
+  version = "1.2.9";
 
   tags = ["A级", "日漫", "中文"];
 
@@ -71,37 +71,106 @@ class ManHuaGui extends ComicSource {
         throw __wbHttpErr(res, "登录请求失败");
       }
 
-      let setCookieHeader = res.headers['set-cookie'];
-      if (!setCookieHeader) {
-        throw "登录失败：漫画柜账号或密码错误，源站未返回登录凭证";
-      }
-
-      let cookies = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
+      let setCookieHeader = (res.headers && (res.headers['set-cookie'] || res.headers['Set-Cookie'])) || null;
       let myCookie = null;
 
-      for (let cookie of cookies) {
-        let match = cookie.match(/my=([^;]+)/);
-        if (match) {
-          myCookie = match[1];
-          break;
+      if (setCookieHeader) {
+        let cookies = Array.isArray(setCookieHeader) ? setCookieHeader : [String(setCookieHeader)];
+        for (let cookie of cookies) {
+          let match = String(cookie).match(/(?:^|[,;\s])my=([^;,]+)/);
+          if (match && match[1]) {
+            myCookie = match[1].trim();
+            break;
+          }
         }
+      }
+
+      if (!myCookie) {
+        try {
+          const jarCookies = await Network.getCookies(this.baseUrl);
+          if (Array.isArray(jarCookies)) {
+            const found = jarCookies.find(c => c && c.name === "my" && c.value);
+            if (found) myCookie = String(found.value).trim();
+          }
+        } catch (_) {}
       }
 
       if (!myCookie) {
         throw "登录失败：漫画柜账号或密码错误，未获取到有效登录 Cookie";
       }
 
-      this.saveData('mhg_cookie', "my="+myCookie);
+      try {
+        Network.setCookies(this.baseUrl, [
+          new Cookie({ name: "my", value: myCookie, domain: "www.manhuagui.com" }),
+        ]);
+      } catch (_) {}
+      this.saveData('mhg_cookie', "my=" + myCookie);
       return "ok";
     },
 
-    logout: function() {
+    loginWithWebview: {
+      url: "https://www.manhuagui.com/user/login",
+      checkStatus: (url, title) => {
+        const cMap = this.loadData("_cookies");
+        if (cMap && typeof cMap === "object" && cMap.my) return true;
+        const u = String(url || "");
+        return u.indexOf("manhuagui.com") !== -1 &&
+          u.indexOf("/user/login") === -1 &&
+          u.indexOf("/user/register") === -1 &&
+          (u.indexOf("/user/center") !== -1 || u.indexOf("/user/book") !== -1);
+      },
+      onLoginSuccess: () => {
+        const cMap = this.loadData("_cookies");
+        if (cMap && typeof cMap === "object" && cMap.my) {
+          this.saveData("mhg_cookie", "my=" + String(cMap.my).trim());
+        }
+      },
+    },
+
+    logout: () => {
       this.deleteData('mhg_cookie');
+      this.deleteData('_cookies');
+      this.deleteData('_localStorage');
+      try {
+        Network.deleteCookies(this.baseUrl);
+      } catch (_) {}
     },
 
     registerWebsite: "https://www.manhuagui.com/user/register"
 
   };
+
+  async _resolveMhgCookie() {
+    let saved = this.loadData("mhg_cookie");
+    if (saved && typeof saved === "string" && saved.indexOf("my=") !== -1) {
+      return saved;
+    }
+    const cMap = this.loadData("_cookies");
+    if (cMap && typeof cMap === "object" && cMap.my) {
+      const val = "my=" + String(cMap.my).trim();
+      this.saveData("mhg_cookie", val);
+      return val;
+    }
+    try {
+      const jar = await Network.getCookies(this.baseUrl);
+      if (Array.isArray(jar)) {
+        const found = jar.find(c => c && c.name === "my" && c.value);
+        if (found) {
+          const val = "my=" + String(found.value).trim();
+          this.saveData("mhg_cookie", val);
+          return val;
+        }
+      }
+    } catch (_) {}
+    const acc = this.loadData("account");
+    if (Array.isArray(acc) && acc[0] && acc[1]) {
+      try {
+        await this.account.login(acc[0], acc[1]);
+        return this.loadData("mhg_cookie") || "";
+      } catch (_) {}
+    }
+    return "";
+  }
 
   isAppVersionAfter(target) {
     if (!APP || !APP.version) return false;
@@ -117,7 +186,7 @@ class ManHuaGui extends ComicSource {
   }
 
   async getRawHtml(url) {
-    let mhg_cookie = this.loadData("mhg_cookie");
+    let mhg_cookie = await this._resolveMhgCookie();
     let headers = {
       accept:
       "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
@@ -1283,7 +1352,7 @@ class ManHuaGui extends ComicSource {
     },
 
     sendComment: async (comicId, subId, content, replyTo) => {
-      let mhg_cookie = this.loadData("mhg_cookie");
+      let mhg_cookie = await this._resolveMhgCookie();
       if (!mhg_cookie) {
           throw "请先登录漫画柜账号";
       }
@@ -1381,7 +1450,7 @@ class ManHuaGui extends ComicSource {
      * @returns {Promise<{comics: Comic[], maxPage: number}>}
      */
     loadComics: async (page, folder) => {
-        let mhg_cookie = this.loadData("mhg_cookie");
+        let mhg_cookie = await this._resolveMhgCookie();
         if (!mhg_cookie) {
             throw "请先登录漫画柜账号";
         }
@@ -1485,7 +1554,7 @@ class ManHuaGui extends ComicSource {
         if (!isAdding) {
             throw '暂不支持取消收藏';
         }
-        let mhg_cookie = this.loadData("mhg_cookie");
+        let mhg_cookie = await this._resolveMhgCookie();
         if (!mhg_cookie) {
             throw "请先登录漫画柜账号";
         }

@@ -159,7 +159,7 @@ class JComic extends ComicSource {
   name = "jcomic.net";
   key = "jcomic";
 
-  version = "1.0.4";
+  version = "1.0.5";
   tags = ["B级", "18+", "中文"];
   minAppVersion = "1.4.6";
 
@@ -192,7 +192,7 @@ class JComic extends ComicSource {
   }
 
   _harvestFallbacksFromDoc(doc, pagePath) {
-    const imgs = doc.querySelectorAll("img.jcomic-img, img.comic-thumb");
+    const imgs = doc.querySelectorAll("img.jcomic-img, img.comic-thumb, article.comic-card img, main img");
     Array.from(imgs).forEach((img) => {
       const src = extractImageUrl(img);
       const fb = extractFallbackImageUrl(img);
@@ -264,13 +264,13 @@ class JComic extends ComicSource {
       const id = parseIdFromHref(href);
       if (!id) return null;
 
-      const img = card.querySelector("img.comic-thumb");
+      const img = card.querySelector("img.comic-thumb") || card.querySelector("a img") || card.querySelector("img");
       const cover = extractImageUrl(img);
       const fb = extractFallbackImageUrl(img);
       const cardPath = href ? String(href).split("?")[0] : listPagePath;
       if (cover) this._rememberFallback(cover, fb, listPagePath || cardPath);
 
-      const titleEl = card.querySelector("p.comic-title");
+      const titleEl = card.querySelector("p.comic-title, h2.comic-title, h3.comic-title");
       const rawTitle = titleEl ? titleEl.text.trim() : id;
       const title = trimTitle(rawTitle) || id;
 
@@ -297,7 +297,7 @@ class JComic extends ComicSource {
 
   _parseComicList(doc, listPagePath) {
     const cards = doc.querySelectorAll(
-      "div.row.col-lg-4.col-md-6.col-xs-12, div.row.col-md-6.col-xs-12"
+      "article.comic-card, div.row.col-lg-4.col-md-6.col-xs-12, div.row.col-md-6.col-xs-12"
     );
     const result = [];
     const seen = new Set();
@@ -312,7 +312,7 @@ class JComic extends ComicSource {
   }
 
   _parseMaxPage(doc) {
-    const pag = doc.querySelector("ul.pagination");
+    const pag = doc.querySelector("nav.pagination, ul.pagination");
     if (!pag) return 1;
     const as = pag.querySelectorAll("a");
     let max = 1;
@@ -548,19 +548,20 @@ class JComic extends ComicSource {
 
       const doc = new HtmlDocument(resp.body);
       try {
-        const infoBlock = doc.querySelector("div.row.col-md-6.col-xs-12");
+        const infoBlock = doc.querySelector("section.eps-info, div.row.col-md-6.col-xs-12, article.comic-card");
 
         let rawTitle = id;
         let cover = "";
         let authors = [];
         let categories = [];
         let uploadTime = "";
+        let explicitPages = 0;
 
         if (infoBlock) {
-          const titleEl = infoBlock.querySelector("p.comic-title");
+          const titleEl = infoBlock.querySelector("h1.comic-title, p.comic-title, h1");
           if (titleEl && titleEl.text.trim()) rawTitle = titleEl.text.trim();
 
-          const img = infoBlock.querySelector("img.comic-thumb");
+          const img = infoBlock.querySelector("img.comic-thumb") || infoBlock.querySelector("a img") || infoBlock.querySelector("img");
           cover = extractImageUrl(img);
           const fb = extractFallbackImageUrl(img);
           if (cover) this._rememberFallback(cover, fb, pagePath);
@@ -568,26 +569,39 @@ class JComic extends ComicSource {
           authors = extractTagTexts(infoBlock, "/author/");
           categories = extractTagTexts(infoBlock, "/cat/");
 
-          const dateEl = infoBlock.querySelector("p.comic-date");
-          uploadTime = dateEl ? dateEl.text.trim() : "";
+          const dateEls = infoBlock.querySelectorAll("p.comic-date");
+          for (const de of dateEls) {
+            const dt = (de.text || "").trim();
+            const pm = /(?:頁數|页数)\s*[:：]\s*(\d+)/.exec(dt);
+            if (pm) explicitPages = parseInt(pm[1], 10) || 0;
+            if (/\d{4}-\d{2}-\d{2}/.test(dt) || /更新/.test(dt)) {
+              uploadTime = dt.replace(/^最後更新\s*[:：]\s*/, "").trim();
+            } else if (!uploadTime && dt) {
+              uploadTime = dt;
+            }
+          }
         } else if (fromPageFallback) {
-          const firstImg = doc.querySelector("img.jcomic-img, img.comic-thumb");
+          const h1El = doc.querySelector("h1.list-title, h1.comic-title, h1");
+          if (h1El && h1El.text.trim()) rawTitle = h1El.text.trim();
+          const firstImg = doc.querySelector("img.jcomic-img, img.comic-thumb, main img");
           cover = extractImageUrl(firstImg);
           const fb = extractFallbackImageUrl(firstImg);
           if (cover) this._rememberFallback(cover, fb, pagePath);
+          authors = extractTagTexts(doc, "/author/");
+          categories = extractTagTexts(doc, "/cat/");
         } else {
           throw new Error("解析漫画详情失败：源站页面结构可能变化或该作品不存在");
         }
 
         const title = trimTitle(rawTitle) || String(id);
-        let totalPages = 1;
+        let totalPages = explicitPages || 1;
         const pageMatch = /\((\d+)\)/.exec(rawTitle);
         if (pageMatch) {
-          totalPages = parseInt(pageMatch[1], 10) || 1;
+          totalPages = parseInt(pageMatch[1], 10) || totalPages;
         }
 
         // 章节列表
-        const allPageLinks = doc.querySelectorAll('a[href^="/page/"]');
+        const allPageLinks = doc.querySelectorAll('section.eps-list a[href^="/page/"], a[href^="/page/"]');
         const eps = [];
         const seenEpIds = new Set();
 
@@ -678,12 +692,17 @@ class JComic extends ComicSource {
       try {
         let imgs = doc.querySelectorAll("img.jcomic-img");
         if (!imgs || imgs.length === 0) {
-          imgs = doc.querySelectorAll("img.comic-thumb");
+          imgs = doc.querySelectorAll("main img");
+        }
+        if (!imgs || imgs.length === 0) {
+          imgs = doc.querySelectorAll("img.comic-thumb, img");
         }
         const images = [];
         Array.from(imgs).forEach((img) => {
           const src = extractImageUrl(img);
           const fb = extractFallbackImageUrl(img);
+          const chosen = src || fb;
+          if (!chosen || /\/logo|favicon|\.svg(?:[?#]|$)/i.test(chosen)) return;
           if (src) {
             this._rememberFallback(src, fb, path);
             images.push(src);

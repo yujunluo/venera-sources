@@ -57,7 +57,7 @@ class MH18 extends ComicSource {
 
     key = "mh18"
 
-    version = "2.0.5"
+    version = "2.0.6"
 
     tags = ["A级", "18+", "韩漫", "中文"]
 
@@ -66,6 +66,10 @@ class MH18 extends ComicSource {
     url = "https://yujunluo.github.io/venera-sources/mh18.js"
 
     UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+    _aesKeyHex = "2285f35738973a79f1f28aaa2e33f8cd"
+
+    _aesIvHex = "c833b18a6215ab9cd3eff53ef4004de3"
 
     settings = {
         domains: {
@@ -99,7 +103,56 @@ class MH18 extends ComicSource {
         const response = await Network.get(this.baseUrl + path, this.headers(referer));
         if (response.status !== 200) throw new Error(__wbHttpErr(response));
         if (typeof response.body !== "string" || !response.body.trim()) throw new Error("原站返回空响应，请重试");
+        const km = response.body.match(/<script[^>]*image-loader[^>]*data-key=["']([0-9a-fA-F]{32})["'][^>]*data-iv=["']([0-9a-fA-F]{32})["']/i) ||
+            response.body.match(/<script[^>]*data-key=["']([0-9a-fA-F]{32})["'][^>]*data-iv=["']([0-9a-fA-F]{32})["']/i);
+        if (km) {
+            this._aesKeyHex = km[1];
+            this._aesIvHex = km[2];
+        }
         return response.body;
+    }
+
+    hexToBuffer(hex) {
+        const clean = String(hex || "").trim();
+        const out = new Uint8Array(clean.length / 2);
+        for (let i = 0; i < out.length; i++) {
+            out[i] = parseInt(clean.substr(i * 2, 2), 16);
+        }
+        return out.buffer;
+    }
+
+    decryptImageBytes(buffer) {
+        if (!buffer) return buffer;
+        const u8 = new Uint8Array(buffer);
+        if (u8.length < 16) return buffer;
+        const isPlain =
+            (u8[0] === 0xff && u8[1] === 0xd8) ||
+            (u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47) ||
+            (u8[0] === 0x47 && u8[1] === 0x49 && u8[2] === 0x46) ||
+            (u8[0] === 0x42 && u8[1] === 0x4d) ||
+            (u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46 &&
+                u8[8] === 0x57 && u8[9] === 0x45 && u8[10] === 0x42 && u8[11] === 0x50) ||
+            (u8[4] === 0x66 && u8[5] === 0x74 && u8[6] === 0x79 && u8[7] === 0x70);
+        if (isPlain || u8.length % 16 !== 0) return buffer;
+        const keyBuf = this.hexToBuffer(this._aesKeyHex);
+        const ivBuf = this.hexToBuffer(this._aesIvHex);
+        const decBuf = Convert.decryptAesCbc(buffer, keyBuf, ivBuf);
+        const dec = new Uint8Array(decBuf);
+        let end = dec.length;
+        if (end > 0) {
+            const pad = dec[end - 1];
+            if (pad >= 1 && pad <= 16 && pad <= end) {
+                let valid = true;
+                for (let i = end - pad; i < end; i++) {
+                    if (dec[i] !== pad) {
+                        valid = false;
+                        break;
+                    }
+                }
+                if (valid) end -= pad;
+            }
+        }
+        return end === dec.length ? decBuf : decBuf.slice(0, end);
     }
 
     text(node) {
@@ -142,16 +195,17 @@ class MH18 extends ComicSource {
         throw new Error("无效章节ID");
     }
 
-    /* 列表卡片：a.card.work-card */
+    /* 列表卡片：兼容新版 a.poster 与旧版 a.card.work-card */
     card(node) {
         const href = String(node.attributes?.href || "");
         if (href.indexOf("/comic/") !== 0) return null;
-        const id = this.comicId(href);
+        let id;
+        try { id = this.comicId(href); } catch (_) { return null; }
         const title = this.text(node.querySelector("h3"));
         const cover = this.bgImage(node.querySelector(".cover"));
         if (!id || !title || !cover) return null;
         const author = this.text(node.querySelector(".card-author"));
-        const cat = this.text(node.querySelector(".card-cat"));
+        const cat = this.text(node.querySelector(".card-cat")) || this.text(node.querySelector(".card-status"));
         const desc = this.text(node.querySelector(".card-blurb"));
         return new Comic({
             id: id,
@@ -191,7 +245,7 @@ class MH18 extends ComicSource {
                     const doc = new HtmlDocument(body);
                     let comics = [];
                     try {
-                        comics = this.list(doc, "a.card.work-card");
+                        comics = this.list(doc, "a.poster, a.card.work-card");
                     } finally {
                         doc.dispose();
                     }
@@ -224,7 +278,7 @@ class MH18 extends ComicSource {
             const doc = new HtmlDocument(body);
             let comics = [];
             try {
-                comics = this.list(doc, "a.card.work-card");
+                comics = this.list(doc, "a.poster, a.card.work-card");
             } finally {
                 doc.dispose();
             }
@@ -241,7 +295,7 @@ class MH18 extends ComicSource {
             const doc = new HtmlDocument(body);
             let comics = [];
             try {
-                comics = this.list(doc, "a.card.work-card");
+                comics = this.list(doc, "a.poster, a.card.work-card");
             } finally {
                 doc.dispose();
             }
@@ -277,9 +331,22 @@ class MH18 extends ComicSource {
             author = this.metaVal(doc, "作者", "fa-user");
             status = this.metaVal(doc, "状态", "fa-circle-play");
             update = this.metaVal(doc, "更新", "fa-clock");
-            const cat = this.metaVal(doc, "分类", "fa-bookmark");
+            let cat = this.metaVal(doc, "分类", "fa-bookmark");
+            for (const item of doc.querySelectorAll(".detail-meta-list .meta-item")) {
+                const aCat = item.querySelector("a[href*='category_id=']");
+                if (aCat && !cat) { cat = this.text(aCat); continue; }
+                const aAuthor = item.querySelector("a[href*='q=']");
+                if (aAuthor && !author) { author = this.text(aAuthor); continue; }
+                const vTxt = this.text(item.querySelector(".val") || item);
+                if (!vTxt) continue;
+                if (!update && /更新|\d{4}-\d{2}-\d{2}/.test(vTxt)) {
+                    update = vTxt.replace(/\s*更新$/, "").trim();
+                } else if (!status && /连载|完结/.test(vTxt)) {
+                    status = vTxt;
+                }
+            }
             const blurb = doc.querySelector(".detail-blurb p") || doc.querySelector(".detail-blurb");
-            description = this.text(blurb);
+            description = this.text(blurb).replace(/^作品简介\s*/, "").replace(/\s*展开\s*›?$/, "").trim();
             const tagList = [];
             for (const t of doc.querySelectorAll(".detail-tags a")) {
                 const name = this.text(t);
@@ -335,7 +402,11 @@ class MH18 extends ComicSource {
         const doc = new HtmlDocument(body);
         const images = [];
         try {
-            for (const node of doc.querySelectorAll("img")) {
+            let imgNodes = doc.querySelectorAll("img.comic-page-img, .comic-page-item img");
+            if (!imgNodes || imgNodes.length === 0) {
+                imgNodes = doc.querySelectorAll("img");
+            }
+            for (const node of imgNodes) {
                 const rawSrc =
                     node.attributes?.["data-src"] ||
                     node.attributes?.["data-original"] ||
@@ -344,7 +415,7 @@ class MH18 extends ComicSource {
                 if (!rawSrc || String(rawSrc).startsWith("data:")) continue;
                 const src = this.absolute(rawSrc);
                 if (!src) continue;
-                if (/\/static\//i.test(src) || /loading\.(svg|gif)$/i.test(src)) continue;
+                if (/\/static\/|\/uploads\/ads\/|\/logo|\/favicon/i.test(src) || /loading\.(svg|gif)$/i.test(src)) continue;
                 if (images.indexOf(src) === -1) images.push(src);
             }
         } finally {
@@ -362,9 +433,11 @@ class MH18 extends ComicSource {
                 "User-Agent": this.UA,
                 "Referer": this.baseUrl + "/",
             },
+            onResponse: (buffer) => this.decryptImageBytes(buffer),
         }),
         onThumbnailLoad: url => ({
             headers: { "User-Agent": this.UA, "Referer": this.baseUrl + "/" },
+            onResponse: (buffer) => this.decryptImageBytes(buffer),
         }),
     };
 }

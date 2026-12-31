@@ -63,7 +63,7 @@ class JisuManhua extends ComicSource {
 
     key = "jisumanhua";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     tags = ["S级", "综合", "中文", "直连"];
 
@@ -396,11 +396,11 @@ class JisuManhua extends ComicSource {
             return this.baseUrl + "/" + id;
         }
 
-        if (/^manhua\d+$/i.test(id) || /^ch\d+-\d+$/i.test(id)) {
-            return this.baseUrl + "/" + id + "/";
-        }
-
-        if (/^m\d+$/i.test(id)) {
+        if (
+            /^manhua\d+$/i.test(id) ||
+            /^(?:ch|vol|sp|ex|extra)[a-z0-9]*-\d+(?:-p\d+)?$/i.test(id) ||
+            /^m\d+(?:-p\d+)?$/i.test(id)
+        ) {
             return this.baseUrl + "/" + id + "/";
         }
 
@@ -1388,7 +1388,19 @@ class JisuManhua extends ComicSource {
                 if (!chapterId) {
                     match =
                         href.match(
-                            /\/(ch\d+-\d+)\/?$/i
+                            /\/((?:ch|vol|sp|ex|extra)[a-z0-9]*-\d+(?:-p\d+)?)\/?$/i
+                        );
+
+                    if (match) {
+                        chapterId =
+                            match[1];
+                    }
+                }
+
+                if (!chapterId && String(a.attributes["class"] || "").indexOf("chapteritem") >= 0) {
+                    match =
+                        href.match(
+                            /^\/([a-z0-9]+-\d+(?:-p\d+)?)\/?$/i
                         );
 
                     if (match) {

@@ -56,7 +56,7 @@ class Laimanhua extends ComicSource {
 
     key = "laimanhua";
 
-    version = "1.0.3";
+    version = "1.0.4";
 
     tags = ["B级", "综合", "中文", "直连"];
 
@@ -64,28 +64,40 @@ class Laimanhua extends ComicSource {
 
     url = "https://yujunluo.github.io/venera-sources/laimanhua.js";
 
-    UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    UA = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 
-    // 图床集群，同一张图在多个别名上都有，取第一个可用即可
+    HOSTS = [
+        "https://m.laimanhua88.com",
+        "https://www.laimanhua88.com",
+    ];
+
+    _activeHost = "";
+
+    // 图床集群，按实测存活优先级排列并在 onImageLoad 支持失败自动切换
     PIC_HOSTS = [
-        "https://mhpic5eer.tgmhfc.uk",
         "https://mhpic7ffr.tgmhfc.uk",
-        "https://mhpicwwt.tgmhfc.uk",
+        "https://mhpic6.tgmhfc.uk",
+        "https://mhpic5.kingwar.cn",
+        "https://mhpic6.kingwar.cn",
+        "https://mhpic88.miyeye.cn:8443",
     ];
 
     settings = {
         domain: {
             title: "主域名",
             type: "input",
-            default: "www.laimanhua88.com",
+            default: "m.laimanhua88.com",
         },
     };
 
     baseUrl() {
+        if (this._activeHost) return this._activeHost;
         let d = this.loadSetting("domain");
         d = String(d === null || d === undefined ? "" : d).trim();
-        if (!d) d = "www.laimanhua88.com";
         d = d.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+        if (!d || d === "www.laimanhua88.com" || d.indexOf("laimanhua88.com") === -1) {
+            d = "m.laimanhua88.com";
+        }
         return "https://" + d;
     }
 
@@ -105,11 +117,41 @@ class Laimanhua extends ComicSource {
             .trim();
     }
 
+    decodeBodyBytes(buf) {
+        const utf = Convert.decodeUtf8(buf).replace(/^\uFEFF/, "");
+        if (/charset=["']?(?:gbk|gb2312)/i.test(utf)) {
+            return Convert.decodeGbk(buf);
+        }
+        return utf;
+    }
+
     async getHtml(path, refer) {
-        const url = /^https?:/i.test(path) ? path : this.baseUrl() + path;
-        const res = await Network.fetchBytes("GET", url, this.headers(refer));
-        if (res.status !== 200) throw new Error(__wbHttpErr(res));
-        return Convert.decodeGbk(res.body);
+        if (/^https?:/i.test(path)) {
+            const res = await Network.fetchBytes("GET", path, this.headers(refer));
+            if (res.status !== 200) throw new Error(__wbHttpErr(res));
+            return this.decodeBodyBytes(res.body);
+        }
+        const rel = path.startsWith("/") ? path : ("/" + path);
+        const primary = this.baseUrl();
+        const candidates = [primary];
+        for (const h of this.HOSTS) {
+            if (candidates.indexOf(h) === -1) candidates.push(h);
+        }
+        let lastErr = null;
+        for (const host of candidates) {
+            try {
+                const res = await Network.fetchBytes("GET", host + rel, this.headers(refer || (host + "/")));
+                if (res.status === 200) {
+                    this._activeHost = host;
+                    return this.decodeBodyBytes(res.body);
+                }
+                lastErr = new Error(__wbHttpErr(res));
+                if (res.status !== 404 && res.status < 500) break;
+            } catch (e) {
+                lastErr = e;
+            }
+        }
+        throw lastErr || new Error("连接来漫画服务器失败，请检查网络连接");
     }
 
     comicId(href) {
@@ -129,28 +171,47 @@ class Laimanhua extends ComicSource {
     }
 
     toComic(li) {
-        const link = li.querySelector("dl dt a") || li.querySelector("a.video") || li.querySelector("a.pic");
+        const link = li.querySelector("a.title") ||
+            li.querySelector(".itemImg a") ||
+            li.querySelector("a.ImgA") ||
+            li.querySelector("dl dt a") ||
+            li.querySelector("a.video") ||
+            li.querySelector("a.pic") ||
+            li.querySelector("a[href*='/kanmanhua/']");
         if (!link) return null;
         const attrs = link.attributes || {};
-        const id = this.comicId(attrs["href"]);
+        const href = attrs["href"] || li.querySelector("a[href*='/kanmanhua/']")?.attributes?.["href"] || "";
+        const id = this.comicId(href);
         if (!id) return null;
 
-        let title = this.text(attrs["title"] || link.text);
+        const txtNode = li.querySelector("a.title") || li.querySelector("a.txtA") || link;
+        let title = this.text(attrs["title"] || txtNode.text || link.text);
         if (!title) return null;
 
         let cover = "";
         const img = li.querySelector("img");
         if (img) {
             const ia = img.attributes || {};
-            cover = String(ia["src"] || ia["data-src"] || ia["data-original"] || "");
+            cover = String(ia["src"] || ia["data-src"] || ia["data-original"] || "").trim();
         }
-        if (!cover && attrs["i"]) cover = String(attrs["i"]);
+        if (!cover && attrs["i"]) cover = String(attrs["i"]).trim();
+        if (cover.startsWith("//")) cover = "https:" + cover;
+        else if (cover.startsWith("/")) cover = this.baseUrl() + cover;
+        if (!cover || !/^https?:\/\//i.test(cover)) return null;
 
-        const latest = li.querySelector("a.yellow") || li.querySelector("a.red");
-        const subtitle = latest ? this.text(latest.text) : "";
+        const latestNode = li.querySelector("span.info") ||
+            li.querySelector(".itemTxt p.txtItme") ||
+            li.querySelector("a.yellow") ||
+            li.querySelector("a.red");
+        const subtitle = latestNode ? this.text(latestNode.text) : "";
 
         const tags = [];
-        if (latest) tags.push("更新");
+        const pdNode = li.querySelector("span.pd");
+        if (pdNode && this.text(pdNode.text)) {
+            tags.push(this.text(pdNode.text));
+        } else if (subtitle) {
+            tags.push("更新");
+        }
 
         return new Comic({
             id: id,
@@ -163,8 +224,8 @@ class Laimanhua extends ComicSource {
     }
 
     parseComics(doc) {
-        let items = doc.querySelectorAll("#dmList li");
-        if (!items.length) items = doc.querySelectorAll(".updateList li");
+        let items = doc.querySelectorAll(".UpdateList .itemBox, #listbody li, ul.col_3_1 li");
+        if (!items.length) items = doc.querySelectorAll("#dmList li, .updateList li");
         if (!items.length) items = doc.querySelectorAll("ul li");
 
         const comics = [];
@@ -198,12 +259,16 @@ class Laimanhua extends ComicSource {
     async loadListPage(url, page) {
         const html = await this.getHtml(url);
         const doc = new HtmlDocument(html);
-        const comics = this.parseComics(doc);
-        if (!comics.length) {
-            if (page > 1) return { comics: [], maxPage: page - 1 };
-            throw new Error("未解析到漫画列表，网站结构可能已变化");
+        try {
+            const comics = this.parseComics(doc);
+            if (!comics.length) {
+                if (page > 1) return { comics: [], maxPage: page - 1 };
+                throw new Error("未解析到漫画列表，网站结构可能已变化");
+            }
+            return { comics: comics, maxPage: this.maxPageFrom(html, page) };
+        } finally {
+            doc.dispose();
         }
-        return { comics: comics, maxPage: this.maxPageFrom(html, page + 1) };
     }
 
     explore = [
@@ -217,72 +282,41 @@ class Laimanhua extends ComicSource {
             },
         },
         {
-            title: "少年热血",
+            title: "热门排行",
             type: "multiPageComicList",
             load: async (page) => {
                 const current = Math.max(1, Number(page) || 1);
-                const url = current === 1 ? "/kanmanhua/rexue/" : "/kanmanhua/rexue/" + current + ".html";
-                return await this.loadListPage(url, current);
+                if (current > 1) return { comics: [], maxPage: 1 };
+                return await this.loadListPage("/kanmanhua/zaixian_hit.html", 1);
             },
         },
         {
-            title: "国产漫画",
+            title: "首页精选",
             type: "multiPageComicList",
             load: async (page) => {
                 const current = Math.max(1, Number(page) || 1);
-                return await this.loadListPage("/kanmanhua/zaixian_dlmh/" + current + ".html", current);
-            },
-        },
-        {
-            title: "日本漫画",
-            type: "multiPageComicList",
-            load: async (page) => {
-                const current = Math.max(1, Number(page) || 1);
-                return await this.loadListPage("/kanmanhua/zaixian_rhmh/" + current + ".html", current);
-            },
-        },
-        {
-            title: "武侠格斗",
-            type: "multiPageComicList",
-            load: async (page) => {
-                const current = Math.max(1, Number(page) || 1);
-                const url = current === 1 ? "/kanmanhua/gedou/" : "/kanmanhua/gedou/" + current + ".html";
-                return await this.loadListPage(url, current);
-            },
-        },
-        {
-            title: "科幻魔幻",
-            type: "multiPageComicList",
-            load: async (page) => {
-                const current = Math.max(1, Number(page) || 1);
-                const url = current === 1 ? "/kanmanhua/kehuan/" : "/kanmanhua/kehuan/" + current + ".html";
-                return await this.loadListPage(url, current);
-            },
-        },
-        {
-            title: "爆笑喜剧",
-            type: "multiPageComicList",
-            load: async (page) => {
-                const current = Math.max(1, Number(page) || 1);
-                const url = current === 1 ? "/kanmanhua/gaoxiao/" : "/kanmanhua/gaoxiao/" + current + ".html";
-                return await this.loadListPage(url, current);
-            },
-        },
-        {
-            title: "恐怖灵异",
-            type: "multiPageComicList",
-            load: async (page) => {
-                const current = Math.max(1, Number(page) || 1);
-                const url = current === 1 ? "/kanmanhua/kongbu/" : "/kanmanhua/kongbu/" + current + ".html";
-                return await this.loadListPage(url, current);
+                if (current > 1) return { comics: [], maxPage: 1 };
+                return await this.loadListPage("/", 1);
             },
         },
     ];
 
     search = {
         load: async (keyword, options, page) => {
-            throw new Error("来漫画站内搜索页受 Cloudflare 强制人机盾拦截（该站无需注册登录账号），源内暂无法直接搜索，请通过发现页或分类浏览");
+            const kw = String(keyword || "").trim();
+            if (!kw) return { comics: [], maxPage: 1 };
+            const p = Math.max(1, Number(page) || 1);
+            if (p > 1) return { comics: [], maxPage: 1 };
+            const html = await this.getHtml(`https://m.laimanhua88.com/statics/search.aspx?key=${encodeURIComponent(kw)}`);
+            const doc = new HtmlDocument(html);
+            try {
+                const comics = this.parseComics(doc);
+                return { comics: comics, maxPage: 1 };
+            } finally {
+                doc.dispose();
+            }
         },
+        optionList: [],
     };
 
     async loadInfo(id) {
@@ -291,67 +325,103 @@ class Laimanhua extends ComicSource {
 
         const html = await this.getHtml("/kanmanhua/" + comicId + "/");
         const doc = new HtmlDocument(html);
+        try {
+            const meta = (prop) => {
+                const node = doc.querySelector('meta[property="' + prop + '"]');
+                if (!node) return "";
+                const attrs = node.attributes || {};
+                return this.text(attrs["content"] || "");
+            };
 
-        const meta = (prop) => {
-            const node = doc.querySelector('meta[property="' + prop + '"]');
-            if (!node) return "";
-            const attrs = node.attributes || {};
-            return this.text(attrs["content"] || "");
-        };
+            let title = meta("og:title");
+            if (!title) {
+                const detailsMatch = html.match(/qingtiancms_Details\s*=\s*\{[^}]*title\s*:\s*"([^"]+)"/);
+                if (detailsMatch) title = this.text(detailsMatch[1]);
+            }
+            if (!title) {
+                const coverImg = doc.querySelector("#Cover img");
+                if (coverImg && coverImg.attributes?.["title"]) {
+                    title = this.text(coverImg.attributes["title"]);
+                }
+            }
+            if (!title) {
+                const h1 = doc.querySelector("h1");
+                title = h1 ? this.text(h1.text) : "";
+            }
+            if (!title) {
+                const tNode = doc.querySelector("title");
+                if (tNode) title = this.text(tNode.text).split(/漫画|[,-]/)[0].trim();
+            }
+            if (!title) throw new Error("未取到漫画标题，页面结构可能已变化");
 
-        let title = meta("og:title");
-        if (!title) {
-            const h1 = doc.querySelector("h1");
-            title = h1 ? this.text(h1.text) : "";
+            let cover = meta("og:image");
+            if (!cover) {
+                const coverImg = doc.querySelector("#Cover img");
+                cover = String(coverImg?.attributes?.["src"] || "").trim();
+            }
+            if (cover.startsWith("//")) cover = "https:" + cover;
+
+            let description = meta("og:description");
+            if (!description) {
+                const descNode = doc.querySelector("p.txtDesc");
+                if (descNode) description = this.text(descNode.text).replace(/^介绍[:：]\s*/, "");
+            }
+
+            let author = meta("og:novel:author");
+            let status = meta("og:novel:status");
+            let category = meta("og:novel:category");
+            let updateTime = meta("og:novel:update_time");
+
+            const subItems = doc.querySelectorAll(".Introduct_Sub .sub_r p.txtItme");
+            if (!author && subItems.length >= 2) author = this.text(subItems[1].text);
+            if (!category && subItems.length >= 3) category = this.text(subItems[2].text);
+            if (!updateTime) {
+                const dateNode = doc.querySelector(".Introduct_Sub .date");
+                if (dateNode) updateTime = this.text(dateNode.text);
+            }
+
+            const tags = {};
+            if (category) tags["题材"] = [category];
+            if (author) tags["作者"] = [author];
+            if (status) tags["状态"] = [status];
+
+            let nodes = doc.querySelectorAll("#mh-chapter-list-ol-0 li a, #play_0 ul li a");
+            const list = [];
+            for (const node of nodes) {
+                const attrs = node.attributes || {};
+                const cid = this.chapterId(attrs["href"]);
+                if (!cid) continue;
+                const name = this.text(attrs["title"] || node.text);
+                list.push({ id: cid, title: name || ("第" + cid + "话") });
+            }
+            if (!list.length) throw new Error("未取到章节列表，请重试");
+
+            // 页面是最新话在前，反转成阅读顺序
+            list.reverse();
+
+            const chapters = new Map();
+            for (const item of list) {
+                if (chapters.has(item.id)) continue;
+                chapters.set(item.id, item.title);
+            }
+
+            return new ComicDetails({
+                title: title,
+                subtitle: author,
+                cover: cover,
+                description: description,
+                tags: tags,
+                chapters: chapters,
+                isFavorite: false,
+                subId: comicId,
+                thumbnails: cover ? [cover] : [],
+                recommend: [],
+                updateTime: updateTime,
+                url: this.baseUrl() + "/kanmanhua/" + comicId + "/",
+            });
+        } finally {
+            doc.dispose();
         }
-        if (!title) throw new Error("未取到漫画标题，页面结构可能已变化");
-
-        const cover = meta("og:image");
-        const description = meta("og:description");
-        const author = meta("og:novel:author");
-        const status = meta("og:novel:status");
-        const category = meta("og:novel:category");
-        const updateTime = meta("og:novel:update_time");
-
-        const tags = {};
-        if (category) tags["题材"] = [category];
-        if (author) tags["作者"] = [author];
-        if (status) tags["状态"] = [status];
-
-        const nodes = doc.querySelectorAll("#play_0 ul li a");
-        const list = [];
-        for (const node of nodes) {
-            const attrs = node.attributes || {};
-            const cid = this.chapterId(attrs["href"]);
-            if (!cid) continue;
-            const name = this.text(attrs["title"] || node.text);
-            list.push({ id: cid, title: name || ("第" + cid + "话") });
-        }
-        if (!list.length) throw new Error("未取到章节列表，请重试");
-
-        // 页面是最新话在前，反转成阅读顺序
-        list.reverse();
-
-        const chapters = new Map();
-        for (const item of list) {
-            if (chapters.has(item.id)) continue;
-            chapters.set(item.id, item.title);
-        }
-
-        return new ComicDetails({
-            title: title,
-            subtitle: author,
-            cover: cover,
-            description: description,
-            tags: tags,
-            chapters: chapters,
-            isFavorite: false,
-            subId: comicId,
-            thumbnails: cover ? [cover] : [],
-            recommend: [],
-            updateTime: updateTime,
-            url: this.baseUrl() + "/kanmanhua/" + comicId + "/",
-        });
     }
 
     // 图片路径含中文，按段编码（/ 保留）
@@ -410,13 +480,12 @@ class Laimanhua extends ComicSource {
         const html = await this.getHtml(pageUrl, refer);
 
         let raw = "";
-        let m = html.match(/var\s+picTree\s*=\s*'([^']*)'/);
-        if (!m) m = html.match(/var\s+picTree\s*=\s*"([^"]*)"/);
+        let m = html.match(/var\s+qTcms_S_m_murl_e\s*=\s*"([^"]+)"/) ||
+            html.match(/var\s+qTcms_S_m_murl_e\s*=\s*'([^']+)'/) ||
+            html.match(/var\s+picTree\s*=\s*'([^']*)'/) ||
+            html.match(/var\s+picTree\s*=\s*"([^"]*)"/) ||
+            html.match(/picTree\s*=\s*'([^']+)'/);
         if (m) raw = m[1];
-        if (!raw) {
-            m = html.match(/picTree\s*=\s*'([^']+)'/);
-            if (m) raw = m[1];
-        }
         const decoded = this.decodePicTree(raw);
         if (!decoded) throw new Error("未解析到图片，可能该话已下架");
 
@@ -441,12 +510,28 @@ class Laimanhua extends ComicSource {
     comic = {
         loadInfo: async (id) => this.loadInfo(id),
         loadEp: async (comicId, episodeId) => this.loadEp(comicId, episodeId),
-        onImageLoad: (url, comicId, episodeId) => ({
-            headers: {
-                "User-Agent": this.UA,
-                "Referer": this.baseUrl() + "/kanmanhua/" + String(comicId || "") + "/",
-            },
-        }),
+        onImageLoad: (url, comicId, episodeId) => {
+            const rawUrl = String(url || "");
+            const referer = this.baseUrl() + "/kanmanhua/" + String(comicId || "") + "/";
+            const pathMatch = rawUrl.match(/^https?:\/\/[^/]+(\/.*)$/i);
+            const relPath = pathMatch ? pathMatch[1] : "";
+            const buildCfg = (hostIdx) => {
+                const targetUrl = (hostIdx === 0 || !relPath)
+                    ? rawUrl
+                    : (this.PIC_HOSTS[hostIdx] + relPath);
+                return {
+                    url: targetUrl,
+                    headers: {
+                        "User-Agent": this.UA,
+                        "Referer": referer,
+                    },
+                    onLoadFailed: (relPath && hostIdx + 1 < this.PIC_HOSTS.length)
+                        ? () => buildCfg(hostIdx + 1)
+                        : undefined,
+                };
+            };
+            return buildCfg(0);
+        },
         onThumbnailLoad: (url) => ({
             headers: {
                 "User-Agent": this.UA,

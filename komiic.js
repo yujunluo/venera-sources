@@ -46,7 +46,7 @@ class Komiic extends ComicSource {
     // 唯一标识符
     key = "Komiic"
 
-    version = "1.0.8"
+    version = "1.0.9"
 
     tags = ["A级", "日漫", "中文"]
 
@@ -55,8 +55,57 @@ class Komiic extends ComicSource {
     // 更新链接
     url = "https://yujunluo.github.io/venera-sources/komiic.js"
 
-    get headers() {
+    _syncFromLocalStorage() {
+        const ls = this.loadData('_localStorage')
+        if (ls && typeof ls === 'object') {
+            const candidateKeys = ['token', 'access_token', 'jwt', 'auth', 'auth_token', 'komiic_token']
+            for (const k of Object.keys(ls)) {
+                if (candidateKeys.indexOf(k) === -1 && !/token|auth/i.test(k)) continue
+                let v = ls[k]
+                if (!v) continue
+                if (typeof v === 'string') {
+                    const s = v.trim()
+                    if (!s) continue
+                    if (s.startsWith('{') || s.startsWith('"')) {
+                        try { v = JSON.parse(s) } catch (_) { v = s }
+                    } else {
+                        v = s
+                    }
+                }
+                let tok = ''
+                if (typeof v === 'string') {
+                    tok = v.replace(/^Bearer\s+/i, '').trim()
+                } else if (v && typeof v === 'object') {
+                    tok = String(v.token || v.access_token || v.jwt || '').replace(/^Bearer\s+/i, '').trim()
+                }
+                if (tok && tok.length > 16) {
+                    this.saveData('token', tok)
+                    return tok
+                }
+            }
+        }
+        const cMap = this.loadData('_cookies')
+        if (cMap && typeof cMap === 'object') {
+            const ck = cMap.token || cMap.access_token || cMap.jwt
+            if (ck && String(ck).trim().length > 16) {
+                const tok = String(ck).trim()
+                this.saveData('token', tok)
+                return tok
+            }
+        }
+        return ''
+    }
+
+    _resolveToken() {
         let token = this.loadData('token')
+        if (token && typeof token === 'string' && token.trim()) {
+            return token.trim()
+        }
+        return this._syncFromLocalStorage()
+    }
+
+    get headers() {
+        let token = this._resolveToken()
         let headers = {
             'Referer': 'https://komiic.com/',
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -68,7 +117,7 @@ class Komiic extends ComicSource {
         return headers
     }
 
-    async queryJson(query) {
+    async queryJson(query, _retried = false) {
         let res = await Network.post(
             'https://komiic.com/api/query',
             this.headers,
@@ -83,13 +132,19 @@ class Komiic extends ComicSource {
 
         if (json.errors != undefined) {
             const errorInfo = json.errors[0].message.toString();
-            if ((errorInfo.indexOf('token is expired') >= 0) || (errorInfo.indexOf('no token') >= 0)) {
+            if (!_retried && ((errorInfo.indexOf('token is expired') >= 0) || (errorInfo.indexOf('no token') >= 0))) {
+                const prevToken = this.loadData('token') || '';
+                this.deleteData('token');
+                const lsTok = this._syncFromLocalStorage();
+                if (lsTok && lsTok !== prevToken) {
+                    return await this.queryJson(query, true);
+                }
                 const accountData = this.loadData("account");
-                if (!Array.isArray(accountData) || !accountData[0]) {
-                    throw "需要登录账号：该内容或功能需登录 Komiic 账号后才能访问";
+                if (!Array.isArray(accountData) || !accountData[0] || !accountData[1]) {
+                    throw "需要登录账号：该内容或功能需登录 Komiic 账号后才能访问（登录状态已过期，请重新登录）";
                 }
                 await this.account.login(accountData[0], accountData[1]);
-                return await this.queryJson(query);
+                return await this.queryJson(query, true);
             }
             throw json.errors[0].message
         }
@@ -174,9 +229,27 @@ class Komiic extends ComicSource {
             throw (res.status === 400 || res.status === 401 ? '登录失败：Komiic 账号或密码错误' : __wbHttpErr(res, '登录失败'))
         },
 
+        loginWithWebview: {
+            url: "https://komiic.com/login",
+            checkStatus: (url, title) => {
+                if (this._syncFromLocalStorage()) return true
+                const u = String(url || '')
+                return /^https?:\/\/(?:www\.)?komiic\.com\/?(?:[?#]|$)/i.test(u) ||
+                    (u.indexOf('komiic.com/') !== -1 && !/\/(login|register|auth)/i.test(u))
+            },
+            onLoginSuccess: () => {
+                this._syncFromLocalStorage()
+            }
+        },
+
         // 退出登录时将会调用此函数
         logout: () => {
             this.deleteData('token')
+            this.deleteData('_localStorage')
+            this.deleteData('_cookies')
+            try {
+                Network.deleteCookies('https://komiic.com')
+            } catch (_) {}
         },
 
         registerWebsite: "https://komiic.com/register"
@@ -416,7 +489,7 @@ class Komiic extends ComicSource {
             recommend.push(id)
 
             let getFavoriteStatus = async () => {
-                let token = this.loadData('token')
+                let token = this._resolveToken()
                 if (!token) {
                     return false
                 }
@@ -486,7 +559,7 @@ class Komiic extends ComicSource {
             // 这里补全浏览器头提高通过率；登录后顺带带上 Bearer token（不登录也能看图）。
             let token = ""
             try {
-                token = ComicSource.sources.Komiic.loadData("token") || ""
+                token = ComicSource.sources.Komiic._resolveToken() || ""
             } catch (e) {
                 token = ""
             }

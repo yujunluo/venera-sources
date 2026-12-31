@@ -48,7 +48,7 @@ class Comicomoe extends ComicSource {
 
     key = "comicomoe";
 
-    version = "1.0.2";
+    version = "1.0.3";
 
     minAppVersion = "1.4.0";
 
@@ -473,6 +473,76 @@ class Comicomoe extends ComicSource {
         return map;
     }
 
+    async resolveDirectBrowserSources(browserSources) {
+        if (!Array.isArray(browserSources) || !browserSources.length) return [];
+        for (const src of browserSources) {
+            if (!src || !src.readerSourceId || !src.externalChapterId) continue;
+            const sid = String(src.readerSourceId);
+            const ext = String(src.externalChapterId);
+            try {
+                if (sid === "atsu") {
+                    const [mId, cId] = ext.split(":");
+                    if (!mId || !cId) continue;
+                    const j = await this.getJson(`https://atsu.moe/api/read/chapter?mangaId=${encodeURIComponent(mId)}&chapterId=${encodeURIComponent(cId)}`, "https://atsu.moe/");
+                    const pages = Array.isArray(j?.readChapter?.pages) ? j.readChapter.pages : [];
+                    const urls = pages
+                        .slice()
+                        .sort((a, b) => (Number(a?.number) || 0) - (Number(b?.number) || 0))
+                        .map(p => {
+                            const im = String(p?.image || "").trim();
+                            if (!im) return "";
+                            if (/^https?:\/\//i.test(im)) return im;
+                            const clean = im.replace(/^\/+/, "");
+                            return `https://cdn.atsu.moe/${clean.startsWith("static/") ? clean : ("static/" + clean)}`;
+                        })
+                        .filter(Boolean);
+                    if (urls.length) return urls;
+                } else if (sid === "nato") {
+                    const [mSlug, chSlug] = ext.split(":");
+                    if (!mSlug || !chSlug) continue;
+                    const res = await Network.get(`https://www.manganato.art/manga/${mSlug}/${chSlug}`, this.apiHeaders("https://www.manganato.art/"));
+                    if (res.status !== 200) continue;
+                    const imgM = String(res.body || "").match(/var\s+chapterImages\s*=\s*(\[[\s\S]*?\])\s*;/);
+                    if (!imgM) continue;
+                    const arr = JSON.parse(imgM[1]);
+                    const cdnM = String(res.body || "").match(/var\s+cdns\s*=\s*(\[[\s\S]*?\])\s*;/);
+                    let cdn = "";
+                    try { cdn = cdnM ? (JSON.parse(cdnM[1])[0] || "") : ""; } catch (_) {}
+                    const urls = (Array.isArray(arr) ? arr : []).filter(Boolean).map(u =>
+                        cdn ? `${String(cdn).replace(/\/+$/, "")}/${String(u).replace(/^\/+/, "")}` : String(u)
+                    );
+                    if (urls.length) return urls;
+                } else if (sid === "mangaball") {
+                    const cleanId = ext.replace(/-[a-z]+$/, "");
+                    const res = await Network.get(`https://mangaball.net/chapter-detail/${cleanId}/`, this.apiHeaders("https://mangaball.net/"));
+                    if (res.status !== 200) continue;
+                    const m = String(res.body || "").match(/const\s+chapterImages\s*=\s*JSON\.parse\(`([^`]+)`\)/);
+                    if (!m) continue;
+                    const urls = JSON.parse(m[1]).filter(Boolean);
+                    if (urls.length) return urls;
+                } else if (sid === "comicklive") {
+                    const res = await Network.get(`https://comick.live${ext}`, this.apiHeaders("https://comick.live/"));
+                    if (res.status !== 200) continue;
+                    const m = String(res.body || "").match(/<script[^>]*id="sv-data"[^>]*>([\s\S]*?)<\/script>/);
+                    if (!m) continue;
+                    const parsed = JSON.parse(m[1]);
+                    const urls = (parsed?.chapter?.images || []).map(x => x?.url).filter(Boolean);
+                    if (urls.length) return urls;
+                } else if (sid === "xcomic") {
+                    const j = await this.postJson("https://xcomic.me/query/", {
+                        query: "query($id: ID!) { get_chapterNode(id: $id) { id data { imageUrls } } }",
+                        variables: { id: ext }
+                    }, "https://xcomic.me/");
+                    const urls = (j?.data?.get_chapterNode?.data?.imageUrls || [])
+                        .map(u => /^https?:\/\//i.test(u) ? u : `https://xcomic.me/${String(u).replace(/^\/+/, "")}`)
+                        .filter(Boolean);
+                    if (urls.length) return urls;
+                }
+            } catch (_) {}
+        }
+        return [];
+    }
+
     comic = {
         loadInfo: async (id) => {
             const mangaId = String(id || "").trim().replace(/^.*\/manga\//, "").split(/[/?#]/)[0];
@@ -591,18 +661,46 @@ class Comicomoe extends ComicSource {
             if (!cid) throw new Error("无效的章节 ID");
             const readerReferer = `${this.HOST}/reader/${cid}`;
 
-            const access = await this.getJson(`/api/reader/access/${encodeURIComponent(cid)}`, readerReferer, {
-                "Cache-Control": "no-cache"
-            });
-            if (!access || !access.token) {
-                throw new Error("未能获取章节阅读访问令牌");
-            }
+            const fetchToken = async () => {
+                const access = await this.getJson(`/api/reader/access/${encodeURIComponent(cid)}`, readerReferer, {
+                    "Cache-Control": "no-cache"
+                });
+                if (!access || !access.token) {
+                    throw new Error("未能获取章节阅读访问令牌");
+                }
+                return access.token;
+            };
 
-            const session = await this.postJson(
-                `/api/reader/chapters/${encodeURIComponent(cid)}/open?d=${encodeURIComponent(access.token)}`,
-                { proxyMethod: "all" },
-                readerReferer
-            );
+            let session = null;
+            let primaryOpenErr = null;
+            // 对齐官网 ChXqe3E2.js 依次尝试 all -> api -> direct 三种阅读会话模式
+            for (const pm of ["all", "api", "direct"]) {
+                try {
+                    const tok = await fetchToken();
+                    const s = await this.postJson(
+                        `/api/reader/chapters/${encodeURIComponent(cid)}/open?d=${encodeURIComponent(tok)}`,
+                        { proxyMethod: pm },
+                        readerReferer
+                    );
+                    if (Array.isArray(s?.pages) && s.pages.length > 0) {
+                        session = s;
+                        break;
+                    }
+                    if (Array.isArray(s?.browserSources) && s.browserSources.length > 0) {
+                        const directUrls = await this.resolveDirectBrowserSources(s.browserSources);
+                        if (directUrls.length > 0) {
+                            return { images: directUrls };
+                        }
+                    }
+                } catch (e) {
+                    if (!primaryOpenErr || pm !== "direct") {
+                        primaryOpenErr = e;
+                    }
+                }
+            }
+            if (!session) {
+                throw primaryOpenErr || new Error("Comico.moe 章节阅读后端服务暂时故障（HTTP 502 Bad Gateway），且直连上游受 Cloudflare 盾拦截，请稍后重试");
+            }
             const rawPages = Array.isArray(session?.pages) ? session.pages : [];
             const drmList = Array.isArray(session?.drmData) ? session.drmData : [];
             if (!rawPages.length) {

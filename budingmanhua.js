@@ -49,7 +49,7 @@ class BudingManhua extends ComicSource {
 
     key = "budingmanhua";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
@@ -119,7 +119,8 @@ class BudingManhua extends ComicSource {
             const comics = [];
             const seen = new Set();
             for (const item of doc.querySelectorAll("ul.manga-list-2 li")) {
-                const link = item.querySelector("p.manga-list-2-title a") || item.querySelector("a[href^='/manhua/']");
+                const link = item.querySelector("p.manga-list-2-title a") ||
+                    item.querySelector("a[href^='/book/'], a[href^='/manhua/']");
                 if (!link) continue;
                 const id = this.normalizePath(link.attributes?.href);
                 if (!id || seen.has(id)) continue;
@@ -258,7 +259,7 @@ class BudingManhua extends ComicSource {
             try {
                 const comics = [];
                 const seen = new Set();
-                for (const link of doc.querySelectorAll("div.book-list-cover a, ul.book-list li a[href^='/manhua/']")) {
+                for (const link of doc.querySelectorAll("div.book-list-cover a, ul.book-list li a[href^='/book/'], ul.book-list li a[href^='/manhua/']")) {
                     const id = this.normalizePath(link.attributes?.href);
                     if (!id || seen.has(id)) continue;
                     const img = link.querySelector("img");
@@ -287,9 +288,16 @@ class BudingManhua extends ComicSource {
 
     comic = {
         loadInfo: async (id) => {
-            const mangaPath = this.normalizePath(id);
-            if (!mangaPath || mangaPath.indexOf("/manhua/") !== 0) {
-                throw new Error("无效的漫画路径: " + id);
+            let mangaPath = this.normalizePath(id);
+            if (!mangaPath || (mangaPath.indexOf("/book/") !== 0 && mangaPath.indexOf("/manhua/") !== 0)) {
+                if (/^\d+$/.test(String(id || "").trim())) {
+                    mangaPath = "/book/" + String(id).trim();
+                } else {
+                    throw new Error("无效的漫画路径: " + id);
+                }
+            }
+            if (mangaPath.indexOf("/manhua/") === 0) {
+                mangaPath = "/book/" + mangaPath.slice("/manhua/".length);
             }
             const html = await this.getHtml(mangaPath);
             const doc = new HtmlDocument(html);
@@ -414,8 +422,8 @@ class BudingManhua extends ComicSource {
             domains: ["hxy4.com", "www.hxy4.com", "qimeitj.com", "hxy10.com"],
             linkToId: (url) => {
                 const p = this.normalizePath(url);
-                const m = p.match(/^(\/manhua\/[^/?#]+)/);
-                return m ? m[1] : null;
+                const m = p.match(/^(\/(?:book|manhua)\/[^/?#]+)/);
+                return m ? m[1].replace(/^\/manhua\//, "/book/") : null;
             }
         }
     };

@@ -46,7 +46,7 @@ class Xsnvshen extends ComicSource {
 
     key = "xsnvshen";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
@@ -211,9 +211,10 @@ class Xsnvshen extends ComicSource {
         let m;
         while ((m = re.exec(seg)) !== null) {
             let u = String(m[1] || "").trim();
+            if (!u || u.indexOf("res.xsnvshen.com") !== -1 || /\/images\/|navhot|logo|icon/i.test(u)) continue;
             if (u.indexOf("img.xsnvshen.com/album/") === -1) continue;
             if (/thumb_/.test(u)) continue;
-            if (!/\/album\/\d+\/\d+\/\d+\.(?:jpg|jpeg|png|webp)/i.test(u)) continue;
+            if (!/\/album\/\d+\/\d+\/\d+\.(?:jpg|jpeg|png|webp)(?:[?#]|$)/i.test(u)) continue;
             if (u.indexOf("//") === 0) u = "https:" + u;
             if (u.indexOf("/") === 0) u = this.baseUrl + u;
             if (seen[u]) continue;
@@ -324,15 +325,24 @@ class Xsnvshen extends ComicSource {
         },
 
         onImageLoad: (url) => {
-            const m = String(url || "").match(/img\.xsnvshen\.com\/album\/\d+\/(\d+)\//);
+            const rawUrl = String(url || "");
+            const m = rawUrl.match(/img\.xsnvshen\.com\/(?:thumb_\d+x\d+\/)?album\/\d+\/(\d+)\//);
             const ref = m ? (this.baseUrl + "/album/" + m[1]) : (this.baseUrl + "/album/");
+            const hdrs = {
+                "User-Agent": this.UA,
+                "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+                "Referer": ref
+            };
+            const canFallback = rawUrl.indexOf("img.xsnvshen.com/album/") !== -1;
             return {
-                url: url,
-                headers: {
-                    "User-Agent": this.UA,
-                    "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-                    "Referer": ref
-                }
+                url: rawUrl,
+                headers: hdrs,
+                onLoadFailed: canFallback
+                    ? () => ({
+                        url: rawUrl.replace("img.xsnvshen.com/album/", "img.xsnvshen.com/thumb_600x900/album/"),
+                        headers: hdrs
+                    })
+                    : undefined
             };
         },
 

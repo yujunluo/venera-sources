@@ -219,7 +219,7 @@ class HanabiManga extends ComicSource {
 
     key = "hanabimanga";
 
-    version = "1.0.3";
+    version = "1.0.4";
 
     minAppVersion = "1.4.0";
 
@@ -308,35 +308,156 @@ class HanabiManga extends ComicSource {
             this.saveSession(data);
             return "ok";
         },
+        loginWithWebview: {
+            url: "https://web.hanabimanga.com/zh-CN",
+            checkStatus: (url, title) => {
+                const synced = this._syncFromLocalStorage();
+                if (synced && synced.access_token) return true;
+                const u = String(url || "");
+                return u.indexOf("web.hanabimanga.com") !== -1 &&
+                    (u.indexOf("access_token=") !== -1 || u.indexOf("/auth/callback") !== -1);
+            },
+            onLoginSuccess: () => {
+                this._syncFromLocalStorage();
+            },
+        },
         logout: () => {
             this.deleteData("auth_session");
+            this.deleteData("_localStorage");
+            this.deleteData("_cookies");
+            try {
+                Network.deleteCookies("https://web.hanabimanga.com");
+            } catch (_) {}
         },
         registerWebsite: "https://web.hanabimanga.com/zh-CN",
     };
 
     saveSession(json) {
-        const expiresAt = json.expires_at
-            ? Number(json.expires_at) * 1000
-            : (Date.now() + Number(json.expires_in || 3600) * 1000);
-        this.saveData("auth_session", {
+        if (!json || typeof json !== "object" || !json.access_token) return null;
+        let expiresAt = 0;
+        if (json.expires_at != null && Number(json.expires_at) > 0) {
+            const rawExp = Number(json.expires_at);
+            expiresAt = rawExp > 1e12 ? rawExp : rawExp * 1000;
+        } else {
+            expiresAt = Date.now() + Number(json.expires_in || 3600) * 1000;
+        }
+        const sess = {
             access_token: String(json.access_token || ""),
             refresh_token: String(json.refresh_token || ""),
             expires_at: expiresAt,
-        });
+        };
+        this.saveData("auth_session", sess);
+        return sess;
+    }
+
+    _extractSupabaseSessionObj(rawVal) {
+        if (!rawVal) return null;
+        let parsed = rawVal;
+        if (typeof rawVal === "string") {
+            const trimmed = rawVal.trim();
+            if (!trimmed) return null;
+            try {
+                parsed = JSON.parse(trimmed);
+            } catch (_) {
+                return null;
+            }
+        }
+        if (!parsed || typeof parsed !== "object") return null;
+        const cand = (parsed.access_token && parsed) ||
+            (parsed.currentSession && typeof parsed.currentSession === "object" && parsed.currentSession.access_token && parsed.currentSession) ||
+            (parsed.session && typeof parsed.session === "object" && parsed.session.access_token && parsed.session) ||
+            (Array.isArray(parsed) && parsed[0] && parsed[0].access_token && parsed[0]) ||
+            null;
+        if (!cand || !cand.access_token) return null;
+        return cand;
+    }
+
+    _syncFromLocalStorage() {
+        const ls = this.loadData("_localStorage");
+        if (!ls || typeof ls !== "object") return null;
+        const orderedKeys = [];
+        if (Object.prototype.hasOwnProperty.call(ls, "sb-uhkvqrxmcapgtpspglrp-auth-token")) {
+            orderedKeys.push("sb-uhkvqrxmcapgtpspglrp-auth-token");
+        }
+        for (const k of Object.keys(ls)) {
+            if (k !== "sb-uhkvqrxmcapgtpspglrp-auth-token" && /^sb-.*-auth-token$/i.test(k)) {
+                orderedKeys.push(k);
+            }
+        }
+        for (const k of Object.keys(ls)) {
+            if (orderedKeys.indexOf(k) === -1 && /auth-token/i.test(k)) {
+                orderedKeys.push(k);
+            }
+        }
+        const cur = this.loadData("auth_session");
+        for (const k of orderedKeys) {
+            const cand = this._extractSupabaseSessionObj(ls[k]);
+            if (!cand) continue;
+            const candExp = cand.expires_at != null && Number(cand.expires_at) > 0
+                ? (Number(cand.expires_at) > 1e12 ? Number(cand.expires_at) : Number(cand.expires_at) * 1000)
+                : 0;
+            // 若已有更新的 auth_session（例如刚通过 refresh_token 刷新过），不要被旧的 _localStorage 覆盖倒退
+            if (cur && cur.access_token && cur.expires_at && candExp > 0 && Number(cur.expires_at) > candExp) {
+                return cur;
+            }
+            return this.saveSession(cand);
+        }
+        return null;
+    }
+
+    hasUserSession() {
+        const sess = this.loadData("auth_session");
+        if (sess && typeof sess === "object" && sess.access_token) return true;
+        const synced = this._syncFromLocalStorage();
+        if (synced && synced.access_token) return true;
+        const acc = this.loadData("account");
+        return Array.isArray(acc) && !!acc[0] && !!acc[1];
+    }
+
+    async _tryPasswordReLogin() {
+        const acc = this.loadData("account");
+        if (!Array.isArray(acc) || !acc[0] || !acc[1]) return null;
+        try {
+            await this.account.login(acc[0], acc[1]);
+            const next = this.loadData("auth_session");
+            if (next && next.access_token) return next.access_token;
+        } catch (_) {}
+        return null;
     }
 
     async getBearerToken(forceRefresh) {
-        const sess = this.loadData("auth_session");
+        let sess = this.loadData("auth_session");
         if (!sess || typeof sess !== "object" || !sess.access_token) {
-            return this.ANONYMOUS_TOKEN;
+            sess = this._syncFromLocalStorage();
+        }
+        if (!sess || typeof sess !== "object" || !sess.access_token) {
+            const relogTok = await this._tryPasswordReLogin();
+            return relogTok || this.ANONYMOUS_TOKEN;
         }
         if (!forceRefresh && sess.expires_at && Date.now() < Number(sess.expires_at) - 60000) {
             return sess.access_token;
         }
+
+        // 若用户在内置网页重新登录产生了更新的 _localStorage 会话，优先采用
+        const lsSess = this._syncFromLocalStorage();
+        if (lsSess && lsSess.access_token && lsSess.access_token !== sess.access_token) {
+            sess = lsSess;
+            if (!forceRefresh && sess.expires_at && Date.now() < Number(sess.expires_at) - 60000) {
+                return sess.access_token;
+            }
+        }
+
         if (!sess.refresh_token) {
+            const relogTok = await this._tryPasswordReLogin();
+            if (relogTok) return relogTok;
+            if (!forceRefresh && sess.expires_at && Date.now() < Number(sess.expires_at)) {
+                return sess.access_token;
+            }
             this.deleteData("auth_session");
             return this.ANONYMOUS_TOKEN;
         }
+
+        let tokenTrulyInvalid = false;
         try {
             const res = await Network.post(
                 `${this.API_URL}/auth/v1/token?grant_type=refresh_token`,
@@ -353,11 +474,32 @@ class HanabiManga extends ComicSource {
                     this.saveSession(data);
                     return data.access_token;
                 }
+            } else if (res.status === 400 || res.status === 401 || res.status === 403) {
+                const bodyStr = typeof res.body === "string" ? res.body : "";
+                if (res.status === 401 ||
+                    bodyStr.indexOf("invalid_grant") !== -1 ||
+                    bodyStr.indexOf("refresh_token") !== -1 ||
+                    bodyStr.indexOf("Already Used") !== -1 ||
+                    bodyStr.indexOf("Invalid Refresh Token") !== -1) {
+                    tokenTrulyInvalid = true;
+                }
             }
         } catch (_) {
-            // 刷新异常时退回访客模式，避免阻断公开章节阅读
+            // 网络超时或偶发抖动时绝不删除 auth_session，保留以便下次请求继续刷新
         }
-        this.deleteData("auth_session");
+
+        if (tokenTrulyInvalid) {
+            const relogTok = await this._tryPasswordReLogin();
+            if (relogTok) return relogTok;
+            this.deleteData("auth_session");
+            this.deleteData("_localStorage");
+            return this.ANONYMOUS_TOKEN;
+        }
+
+        // 临时网络波动/5xx 失败：不删 auth_session；若原 access_token 尚未硬过期则继续沿用，否则单次退回匿名凭证
+        if (!forceRefresh && sess.expires_at && Date.now() < Number(sess.expires_at)) {
+            return sess.access_token;
+        }
         return this.ANONYMOUS_TOKEN;
     }
 
@@ -379,8 +521,8 @@ class HanabiManga extends ComicSource {
         return this._signingKey;
     }
 
-    async apiHeaders(useUserToken) {
-        const token = useUserToken ? await this.getBearerToken(false) : this.ANONYMOUS_TOKEN;
+    async apiHeaders(useUserToken, forceRefresh) {
+        const token = useUserToken ? await this.getBearerToken(!!forceRefresh) : this.ANONYMOUS_TOKEN;
         return {
             "User-Agent": this.UA,
             "Accept": "application/json",
@@ -391,8 +533,17 @@ class HanabiManga extends ComicSource {
     }
 
     async apiGet(pathAndQuery) {
-        const hdrs = await this.apiHeaders(false);
-        const res = await Network.get(`${this.API_URL}${pathAndQuery}`, hdrs);
+        const useUser = this.hasUserSession();
+        let hdrs = await this.apiHeaders(useUser, false);
+        let res = await Network.get(`${this.API_URL}${pathAndQuery}`, hdrs);
+        if (res.status === 401 && useUser) {
+            hdrs = await this.apiHeaders(true, true);
+            res = await Network.get(`${this.API_URL}${pathAndQuery}`, hdrs);
+            if (res.status === 401) {
+                hdrs = await this.apiHeaders(false, false);
+                res = await Network.get(`${this.API_URL}${pathAndQuery}`, hdrs);
+            }
+        }
         if (res.status < 200 || res.status >= 300) {
             throw new Error(__wbHttpErr(res));
         }
@@ -404,8 +555,17 @@ class HanabiManga extends ComicSource {
     }
 
     async apiPost(pathAndQuery, payloadObj, useUserToken) {
-        const hdrs = await this.apiHeaders(!!useUserToken);
-        const res = await Network.post(`${this.API_URL}${pathAndQuery}`, hdrs, JSON.stringify(payloadObj));
+        const wantUser = (useUserToken !== undefined ? !!useUserToken : false) || this.hasUserSession();
+        let hdrs = await this.apiHeaders(wantUser, false);
+        let res = await Network.post(`${this.API_URL}${pathAndQuery}`, hdrs, JSON.stringify(payloadObj));
+        if (res.status === 401 && wantUser) {
+            hdrs = await this.apiHeaders(true, true);
+            res = await Network.post(`${this.API_URL}${pathAndQuery}`, hdrs, JSON.stringify(payloadObj));
+            if (res.status === 401 && !useUserToken) {
+                hdrs = await this.apiHeaders(false, false);
+                res = await Network.post(`${this.API_URL}${pathAndQuery}`, hdrs, JSON.stringify(payloadObj));
+            }
+        }
         if (res.status < 200 || res.status >= 300) {
             throw new Error(__wbHttpErr(res));
         }
@@ -658,9 +818,12 @@ class HanabiManga extends ComicSource {
         };
     }
 
-    async postImageUrl(ep, payload) {
+    async postImageUrl(ep, payloadOrFactory) {
         const sendOnce = async (forceRefresh) => {
             const token = await this.getBearerToken(forceRefresh);
+            const payload = typeof payloadOrFactory === "function"
+                ? payloadOrFactory()
+                : payloadOrFactory;
             return await Network.post(
                 `${this.API_URL}/functions/v1/${ep}-image-url`,
                 {
@@ -674,7 +837,7 @@ class HanabiManga extends ComicSource {
             );
         };
         let res = await sendOnce(false);
-        if (res.status === 401 && this.loadData("auth_session")) {
+        if (res.status === 401 && this.hasUserSession()) {
             res = await sendOnce(true);
         }
         return res;
@@ -707,31 +870,39 @@ class HanabiManga extends ComicSource {
     }
 
     async fetchSignedPages(comicId, chapterId, pages, ep) {
-        const ts = Math.floor(Date.now() / 1000);
-        const canonical = `v2|scope=reader|ep=${ep}|key_id=${this.KEY_ID}|comic_id=${comicId}|chapter_id=${chapterId}|pages=${pages.join(",")}|timestamp=${ts}`;
-        const sig = Convert.hmacString(this.getSigningKey(), Convert.encodeUtf8(canonical), "sha256");
-        const payload = {
-            comic_id: comicId,
-            chapter_id: String(chapterId),
-            pages: pages,
-            timestamp: ts,
-            signature: sig,
-            key_id: this.KEY_ID,
-        };
-        const res = await this.postImageUrl(ep, payload);
-        if (res.status === 401) {
-            throw new Error("该章节需登录后阅读，请在漫画源账号设置中登录花火漫画官网账号（HTTP 401）");
-        }
-        if (res.status < 200 || res.status >= 300) {
-            const errInfo = this.parseFunctionError(res);
-            if (errInfo.code === "CLIENT_SIGNATURE_RETIRED" || errInfo.code === "CLIENT_VERIFY_FAILED") {
-                const e = new Error(errInfo.message);
-                e._sigRejected = true;
-                throw e;
+        const out = [];
+        for (let i = 0; i < pages.length; i += this.MAX_PAGES_PER_REQ) {
+            const chunk = pages.slice(i, i + this.MAX_PAGES_PER_REQ);
+            const buildPayload = () => {
+                const ts = Math.floor(Date.now() / 1000);
+                const canonical = `v2|scope=reader|ep=${ep}|key_id=${this.KEY_ID}|comic_id=${comicId}|chapter_id=${chapterId}|pages=${chunk.join(",")}|timestamp=${ts}`;
+                const sig = Convert.hmacString(this.getSigningKey(), Convert.encodeUtf8(canonical), "sha256");
+                return {
+                    comic_id: comicId,
+                    chapter_id: String(chapterId),
+                    pages: chunk,
+                    timestamp: ts,
+                    signature: sig,
+                    key_id: this.KEY_ID,
+                };
+            };
+            const res = await this.postImageUrl(ep, buildPayload);
+            if (res.status === 401) {
+                throw new Error("该章节需登录后阅读，请在漫画源账号设置中登录花火漫画官网账号（HTTP 401）");
             }
-            throw new Error(errInfo.message);
+            if (res.status < 200 || res.status >= 300) {
+                const errInfo = this.parseFunctionError(res);
+                if (errInfo.code === "CLIENT_SIGNATURE_RETIRED" || errInfo.code === "CLIENT_VERIFY_FAILED") {
+                    const e = new Error(errInfo.message);
+                    e._sigRejected = true;
+                    throw e;
+                }
+                throw new Error(errInfo.message);
+            }
+            const urls = this.extractUrlsFromResult(JSON.parse(res.body));
+            for (const u of urls) out.push(u);
         }
-        return this.extractUrlsFromResult(JSON.parse(res.body));
+        return out;
     }
 
     async fetchWebPages(comicId, chapterId, pages, ep) {

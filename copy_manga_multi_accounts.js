@@ -41,7 +41,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga_multi_accounts"
 
-    version = "1.4.6"
+    version = "1.4.7"
 
     tags = ["S级", "综合", "中文"]
 
@@ -67,8 +67,40 @@ class CopyManga extends ComicSource {
         return reqId;
     }
 
+    _resolveMainToken() {
+        let tok = this.loadData("account_token_0");
+        if (tok && typeof tok === "string" && tok.trim()) return tok.trim();
+        const ls = this.loadData("_localStorage");
+        if (ls && typeof ls === "object") {
+            for (const k of ["token", "access_token", "user", "auth"]) {
+                if (!ls[k]) continue;
+                let v = ls[k];
+                if (typeof v === "string" && (v.trim().startsWith("{") || v.trim().startsWith('"'))) {
+                    try { v = JSON.parse(v.trim()); } catch (_) {}
+                }
+                const cand = typeof v === "string" ? v.trim() : (v && typeof v === "object" ? String(v.token || "").trim() : "");
+                if (cand) {
+                    this.saveData("account_token_0", cand);
+                    return cand;
+                }
+            }
+        }
+        return "";
+    }
+
+    async _tryReLoginMain() {
+        const acc = this.loadData("account");
+        if (!Array.isArray(acc) || !acc[0] || !acc[1]) return "";
+        try {
+            await this.account.login(acc[0], acc[1]);
+            return this.loadData("account_token_0") || "";
+        } catch (_) {
+            return "";
+        }
+    }
+
     get headers() {
-        return this._headersForToken(this.loadData("account_token_0"));
+        return this._headersForToken(this._resolveMainToken());
     }
 
     _headersForToken(token) {
@@ -246,6 +278,8 @@ class CopyManga extends ComicSource {
         },
         logout: () => {
             this.deleteData('account_token_0');
+            this.deleteData('_localStorage');
+            this.deleteData('_cookies');
         },
         registerWebsite: null
     }
@@ -614,8 +648,10 @@ class CopyManga extends ComicSource {
         },
 
         addOrDelFavorite: async (comicId, folderId, isAdding) => {
-            let token = this.loadData(`account_token_${folderId}`);
             if (folderId === "-1") throw "无法收藏到'全部'";
+            let token = String(folderId) === "0"
+                ? (this._resolveMainToken() || await this._tryReLoginMain())
+                : this.loadData(`account_token_${folderId}`);
             if (!token) throw "需要登录账号：该功能需登录拷贝漫画账号后才能使用";
 
             let is_collect = isAdding ? 1 : 0;
@@ -629,16 +665,21 @@ class CopyManga extends ComicSource {
                 throw __wbHttpErr(comicData);
             }
             let comic_id = JSON.parse(comicData.body).results.comic.uuid;
-            let res = await Network.post(
+            const postCollect = (tok) => Network.post(
                 `${this.apiUrl}/api/v3/member/collect/comic`,
                 {
-                    ...headers,
+                    ...this._headersForToken(tok),
                     "Content-Type": "application/x-www-form-urlencoded;charset=utf-8",
                 },
-                `comic_id=${comic_id}&is_collect=${is_collect}&authorization=Token+${token}`
+                `comic_id=${comic_id}&is_collect=${is_collect}&authorization=Token+${tok}`
             );
+            let res = await postCollect(token);
+            if (res.status === 401 && String(folderId) === "0") {
+                const nextTok = await this._tryReLoginMain();
+                if (nextTok) res = await postCollect(nextTok);
+            }
             if (res.status === 401) {
-                throw `Login expired`;
+                throw `登录状态已失效，请重新登录拷贝漫画账号`;
             }
             if (res.status !== 200) {
                 throw __wbHttpErr(res);
@@ -650,9 +691,19 @@ class CopyManga extends ComicSource {
             if (String(folder) === "-1") {
                 return this._loadAllFavorites(page);
             }
-            let token = this.loadData(`account_token_${folder}`);
+            let token = String(folder) === "0"
+                ? (this._resolveMainToken() || await this._tryReLoginMain())
+                : this.loadData(`account_token_${folder}`);
             if (!token) throw "需要登录账号：该功能需登录拷贝漫画账号后才能使用";
-            return this._loadSingleFavorites(token, page);
+            try {
+                return await this._loadSingleFavorites(token, page);
+            } catch (e) {
+                if (String(folder) === "0" && String(e).indexOf("Login expired") !== -1) {
+                    const nextTok = await this._tryReLoginMain();
+                    if (nextTok) return await this._loadSingleFavorites(nextTok, page);
+                }
+                throw e;
+            }
         }
     }
 
@@ -1141,14 +1192,14 @@ class CopyManga extends ComicSource {
             }
         },
         sendComment: async (comicId, subId, content, replyTo) => {
-            let token = this.loadData("account_token_0");
+            let token = this._resolveMainToken() || await this._tryReLoginMain();
             if (!token) {
                 throw "需要登录账号：该功能需登录拷贝漫画账号后才能使用"
             }
             if (!replyTo) {
                 replyTo = '';
             }
-            let res = await Network.post(
+            const sendReq = () => Network.post(
                 `${this.apiUrl}/api/v3/member/comment`,
                 {
                     ...this.headers,
@@ -1156,10 +1207,15 @@ class CopyManga extends ComicSource {
                 },
                 `comic_id=${subId}&comment=${encodeURIComponent(content)}&reply_id=${replyTo}`,
             );
+            let res = await sendReq();
 
             if (res.status === 401) {
-                error(`Login expired`);
-                return;
+                const nextTok = await this._tryReLoginMain();
+                if (nextTok) res = await sendReq();
+            }
+
+            if (res.status === 401) {
+                throw `登录状态已失效，请重新登录拷贝漫画账号`;
             }
 
             if (res.status !== 200) {
@@ -1198,11 +1254,11 @@ class CopyManga extends ComicSource {
             }
         },
         sendChapterComment: async (comicId, epId, content, replyTo) => {
-            let token = this.loadData("account_token_0");
+            let token = this._resolveMainToken() || await this._tryReLoginMain();
             if (!token) {
                 throw "需要登录账号：该功能需登录拷贝漫画账号后才能使用"
             }
-            let res = await Network.post(
+            const sendReq = () => Network.post(
                 `${this.apiUrl}/api/v3/member/roast`,
                 {
                     ...this.headers,
@@ -1210,9 +1266,15 @@ class CopyManga extends ComicSource {
                 },
                 `chapter_id=${epId}&roast=${encodeURIComponent(content)}`,
             );
+            let res = await sendReq();
 
             if (res.status === 401) {
-                throw `Login expired`;
+                const nextTok = await this._tryReLoginMain();
+                if (nextTok) res = await sendReq();
+            }
+
+            if (res.status === 401) {
+                throw `登录状态已失效，请重新登录拷贝漫画账号`;
             }
 
             if (res.status !== 200) {

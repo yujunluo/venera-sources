@@ -46,7 +46,7 @@ class WeebCentral extends ComicSource {
 
     key = "weebcentral";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
@@ -274,13 +274,39 @@ class WeebCentral extends ComicSource {
             return { images: images };
         },
 
-        onImageLoad: (url) => ({
-            url: url,
-            headers: {
+        onImageLoad: (url) => {
+            const rawUrl = String(url || "");
+            const hdrs = {
                 "User-Agent": this.UA,
+                "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
                 "Referer": this.baseUrl + "/"
+            };
+            const wpMirror = rawUrl.replace(/^https?:\/\//i, "https://i0.wp.com/") +
+                (rawUrl.indexOf("?") === -1 ? "?quality=100" : "&quality=100");
+            // official.lowee.us / scans.lastation.us / ivalice.us 图床对直连请求强制触发 CF 403 盾，走 Photon CDN 镜像直出原图
+            if (/^https?:\/\/(?:official\.lowee\.us|scans\.lastation\.us|[^/]*ivalice\.us)\//i.test(rawUrl)) {
+                return {
+                    url: wpMirror,
+                    headers: {
+                        "User-Agent": this.UA,
+                        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8"
+                    }
+                };
             }
-        }),
+            return {
+                url: rawUrl,
+                headers: hdrs,
+                onLoadFailed: /^https?:\/\//i.test(rawUrl) && rawUrl.indexOf("i0.wp.com") === -1
+                    ? () => ({
+                        url: wpMirror,
+                        headers: {
+                            "User-Agent": this.UA,
+                            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8"
+                        }
+                    })
+                    : undefined
+            };
+        },
 
         onThumbnailLoad: (url) => ({
             url: url,

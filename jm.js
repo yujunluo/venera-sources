@@ -44,7 +44,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.6"
+    version = "1.4.7"
 
     tags = ["S级", "18+", "中文"]
 
@@ -327,12 +327,23 @@ class JM extends ComicSource {
         return list
     }
 
+    async _tryReLogin() {
+        const acc = this.loadData("account")
+        if (!Array.isArray(acc) || !acc[0] || !acc[1]) return false
+        try {
+            await this.account.login(acc[0], acc[1])
+            return true
+        } catch (_) {
+            return false
+        }
+    }
+
     /**
      *
      * @param url {string}
      * @returns {Promise<string>}
      */
-    async get(url) {
+    async get(url, _retried = false) {
         let kJmSecret = "185Hcomic3PAPP7R"
         const urls = this._candidateUrls(url)
         let lastErr = null
@@ -347,10 +358,16 @@ class JM extends ComicSource {
             }
             if (res.status !== 200) {
                 if (res.status === 401) {
-                    let json = JSON.parse(res.body)
+                    let json = {}
+                    try { json = JSON.parse(res.body) } catch (_) {}
                     let message = json.errorMsg
-                    if (message === "請先登入會員" && this.isLogged) {
-                        throw 'Login expired'
+                    if (message === "請先登入會員") {
+                        if (!_retried && await this._tryReLogin()) {
+                            return await this.get(url, true)
+                        }
+                        if (this.isLogged) {
+                            throw '登录状态已过期，请重新登录禁漫天堂账号'
+                        }
                     }
                     throw message || __wbHttpErr(res)
                 }
@@ -367,7 +384,7 @@ class JM extends ComicSource {
         throw lastErr ?? '所有禁漫分流节点均连接失败，请检查网络代理或在源设置中切换分流'
     }
 
-    async post(url, body) {
+    async post(url, body, _retried = false) {
         let kJmSecret = "185Hcomic3PAPP7R"
         const urls = this._candidateUrls(url)
         let lastErr = null
@@ -385,10 +402,16 @@ class JM extends ComicSource {
             }
             if (res.status !== 200) {
                 if (res.status === 401) {
-                    let json = JSON.parse(res.body)
+                    let json = {}
+                    try { json = JSON.parse(res.body) } catch (_) {}
                     let message = json.errorMsg
-                    if (message === "請先登入會員" && this.isLogged) {
-                        throw 'Login expired'
+                    if (message === "請先登入會員") {
+                        if (!_retried && url.indexOf('/login') === -1 && await this._tryReLogin()) {
+                            return await this.post(url, body, true)
+                        }
+                        if (this.isLogged) {
+                            throw '登录状态已过期，请重新登录禁漫天堂账号'
+                        }
                     }
                     throw message || __wbHttpErr(res)
                 }
@@ -473,6 +496,10 @@ class JM extends ComicSource {
          * logout function, clear account related data
          */
         logout: () => {
+            this.deleteData("uid")
+            this.deleteData("lastCheckInDate")
+            this.deleteData("_localStorage")
+            this.deleteData("_cookies")
             for (let url of JM.apiDomains) {
                 const fullUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`
                 Network.deleteCookies(fullUrl)

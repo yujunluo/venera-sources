@@ -44,7 +44,7 @@ class Wnacg extends ComicSource {
     // unique id of the source
     key = "wnacg"
 
-    version = "1.0.12"
+    version = "1.0.13"
 
     tags = ["S级", "18+", "中文", "直连"]
 
@@ -99,12 +99,22 @@ class Wnacg extends ComicSource {
     }
 
     get requestHeaders() {
-        return {
+        const hdrs = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
             "Accept-Language": "zh-TW,zh;q=0.9,zh-CN;q=0.8,en;q=0.7",
             "Referer": `${this.baseUrl}/`,
         }
+        const cMap = this.loadData("_cookies")
+        if (cMap && typeof cMap === "object") {
+            const pairs = Object.entries(cMap)
+                .filter(([k, v]) => k && v != null && String(v).trim() !== "")
+                .map(([k, v]) => `${k}=${v}`)
+            if (pairs.length > 0) {
+                hdrs["Cookie"] = pairs.join("; ")
+            }
+        }
+        return hdrs
     }
 
     // [Optional] account related
@@ -149,6 +159,8 @@ class Wnacg extends ComicSource {
          * logout function, clear account related data
          */
         logout: () => {
+            this.deleteData("_cookies")
+            this.deleteData("_localStorage")
             Network.deleteCookies(this.baseUrl)
         },
 

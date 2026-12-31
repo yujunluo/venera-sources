@@ -42,20 +42,60 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.2.5";
+  version = "1.2.6";
 
   tags = ["A级", "国漫", "中文"];
 
   minAppVersion = "1.0.0";
 
+  _activeHost = "";
+
+  MIRROR_HOSTS = [
+    "www.twmanga.com",
+    "www.baozimhcn.com",
+    "tw.baozimhcn.com",
+    "www.baozimh.com",
+    "www.bzmgcn.com",
+  ];
+
   // 统一浏览器请求头：详情/章节页与图片 CDN 都需要，避免被拦成验证页
   get _headers() {
-    return {
+    const hdrs = {
       "User-Agent":
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
       "Accept-Language": "zh-CN,zh;q=0.9",
       Referer: `${this.baseUrl}/`,
     };
+    const tsid = this._resolveTsid();
+    if (tsid) {
+      hdrs["Cookie"] = `TSID=${tsid}`;
+    }
+    return hdrs;
+  }
+
+  _resolveTsid() {
+    const saved = this.loadData("baozi_tsid");
+    if (saved && typeof saved === "string" && saved.trim()) return saved.trim();
+    const cMap = this.loadData("_cookies");
+    if (cMap && typeof cMap === "object" && cMap.TSID) {
+      const v = String(cMap.TSID).trim();
+      if (v) {
+        this.saveData("baozi_tsid", v);
+        return v;
+      }
+    }
+    return "";
+  }
+
+  async _tryReLogin() {
+    const acc = this.loadData("account");
+    if (!Array.isArray(acc) || !acc[0] || !acc[1]) return "";
+    try {
+      await this.account.login(acc[0], acc[1]);
+      return this._resolveTsid();
+    } catch (_) {
+      return "";
+    }
   }
 
   // 更新链接
@@ -75,14 +115,14 @@ class Baozi extends ComicSource {
       title: "主域名",
       type: "select",
       options: [
-        { value: "webmota.com" },
-        { value: "kukuc.co" },
-        { value: "twmanga.com" },
-        { value: "dinnerku.com" },
-        { value: "bzmgcn.com" },
-        { value: "baozimhcn.com" },
+        { value: "www.twmanga.com", text: "www.twmanga.com (推荐直通)" },
+        { value: "www.baozimhcn.com", text: "www.baozimhcn.com (官方镜像1)" },
+        { value: "tw.baozimhcn.com", text: "tw.baozimhcn.com (官方镜像2)" },
+        { value: "www.baozimh.com", text: "www.baozimh.com (主站)" },
+        { value: "www.bzmgcn.com", text: "www.bzmgcn.com (备用)" },
+        { value: "www.baozimh.org", text: "www.baozimh.org (备用分站)" },
       ],
-      default: "webmota.com",
+      default: "www.twmanga.com",
     },
     cdn_domains: {
       title: "图片资源站域名",
@@ -114,13 +154,84 @@ class Baozi extends ComicSource {
     },
   };
 
-  // 动态生成完整域名
+  // 动态生成完整域名（自动升级已停用的旧根域名配置，并在 5xx/403 时自动故障转移）
   get lang() {
     return this.loadSetting("language") || this.settings.language.default;
   }
+
+  _normalizeHost(raw) {
+    let d = String(raw || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+    if (!d || d === "webmota.com" || d === "kukuc.co" || d === "dinnerku.com") {
+      return "www.twmanga.com";
+    }
+    if (d === "twmanga.com" || d === "baozimhcn.com" || d === "bzmgcn.com" || d === "baozimh.com" || d === "baozimh.org") {
+      return "www." + d;
+    }
+    return d;
+  }
+
   get baseUrl() {
-    let domain = this.loadSetting("domains") || this.settings.domains.default;
-    return `https://${this.lang}.${domain}`;
+    if (this._activeHost) {
+      return `https://${this._activeHost}`;
+    }
+    const configured = this._normalizeHost(this.loadSetting("domains") || this.settings.domains.default);
+    return `https://${configured}`;
+  }
+
+  _isRetryableStatus(res) {
+    if (!res) return true;
+    const st = Number(res.status || 0);
+    if (!st || st >= 500 || st === 429) return true;
+    if (st === 403) {
+      const b = typeof res.body === "string" ? res.body : "";
+      if (b.indexOf("__gatekeeper_challenge") !== -1 ||
+          b.indexOf("Just a moment") !== -1 ||
+          b.indexOf("challenge-platform") !== -1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async _getWithFailover(pathOrUrl, customHeaders) {
+    let relPath = String(pathOrUrl || "");
+    const m = relPath.match(/^https?:\/\/[^/]+(\/.*)?$/i);
+    if (m) relPath = m[1] || "/";
+    if (!relPath.startsWith("/")) relPath = "/" + relPath;
+
+    const primary = this._normalizeHost(this._activeHost || this.loadSetting("domains") || this.settings.domains.default);
+    const candidates = [primary];
+    for (const h of this.MIRROR_HOSTS) {
+      if (candidates.indexOf(h) === -1) candidates.push(h);
+    }
+
+    let lastRes = null;
+    let lastErr = null;
+    for (const host of candidates) {
+      const origin = `https://${host}`;
+      const finalPath = relPath.replace(/(__amp_source_origin=)https?%3A%2F%2F[^&]+/i, `$1${encodeURIComponent(origin)}`)
+        .replace(/(__amp_source_origin=)https?:\/\/[^&]+/i, `$1${origin}`);
+      const hdrs = {
+        ...this._headers,
+        Referer: `${origin}/`,
+        ...(customHeaders || {}),
+      };
+      try {
+        const res = await Network.get(`${origin}${finalPath}`, hdrs);
+        lastRes = res;
+        if (res.status === 200) {
+          this._activeHost = host;
+          return res;
+        }
+        if (!this._isRetryableStatus(res)) {
+          return res;
+        }
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    if (lastRes) return lastRes;
+    throw lastErr || new Error("网络连接失败：所有包子漫画镜像域名均无法连接，请检查网络或代理设置");
   }
 
   /// 账号
@@ -132,6 +243,7 @@ class Baozi extends ComicSource {
       let res = await Network.post(
         `${this.baseUrl}/api/bui/signin`,
         {
+          ...this._headers,
           "content-type":
             "multipart/form-data; boundary=----WebKitFormBoundaryFUNUxpOwyUaDop8s",
         },
@@ -146,11 +258,16 @@ class Baozi extends ComicSource {
       }
       let json = JSON.parse(res.body);
       let token = json.data;
+      if (!token) {
+        throw "登录失败：未获取到包子漫画有效登录令牌";
+      }
+      this.saveData("baozi_tsid", String(token));
+      const host = this.baseUrl.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
       Network.setCookies(this.baseUrl, [
         new Cookie({
           name: "TSID",
-          value: token,
-          domain: this.loadSetting("domains") || this.settings.domains.default,
+          value: String(token),
+          domain: host,
         }),
       ]);
       return "ok";
@@ -158,6 +275,9 @@ class Baozi extends ComicSource {
 
     // 退出登录时将会调用此函数
     logout: () => {
+      this.deleteData("baozi_tsid");
+      this.deleteData("_cookies");
+      this.deleteData("_localStorage");
       Network.deleteCookies(this.baseUrl);
     },
 
@@ -234,7 +354,7 @@ class Baozi extends ComicSource {
       type: "singlePageWithMultiPart",
 
       load: async () => {
-        var res = await Network.get(this.baseUrl, this._headers);
+        var res = await this._getWithFailover("/");
         if (res.status !== 200) {
           throw __wbHttpErr(res);
         }
@@ -355,9 +475,8 @@ class Baozi extends ComicSource {
   categoryComics = {
     load: async (category, param, options, page) => {
       const optVal = (v) => String(v == null ? "" : v).split("-")[0];
-      let res = await Network.get(
-        `${this.baseUrl}/api/bzmhq/amp_comic_list?type=${param}&region=${optVal(options[0])}&state=${optVal(options[1])}&filter=%2a&page=${page}&limit=36&language=${this.lang}&__amp_source_origin=${this.baseUrl}`,
-        this._headers
+      let res = await this._getWithFailover(
+        `/api/bzmhq/amp_comic_list?type=${param}&region=${optVal(options[0])}&state=${optVal(options[1])}&filter=%2a&page=${page}&limit=36&language=${this.lang}&__amp_source_origin=${encodeURIComponent(this.baseUrl)}`
       );
       if (res.status !== 200) {
         throw __wbHttpErr(res);
@@ -387,9 +506,8 @@ class Baozi extends ComicSource {
   /// 搜索
   search = {
     load: async (keyword, options, page) => {
-      let res = await Network.get(
-        `${this.baseUrl}/search?q=${encodeURIComponent(keyword || "")}`,
-        this._headers
+      let res = await this._getWithFailover(
+        `/search?q=${encodeURIComponent(keyword || "")}`
       );
       if (res.status !== 200) {
         throw __wbHttpErr(res);
@@ -419,30 +537,29 @@ class Baozi extends ComicSource {
     multiFolder: false,
     /// 添加或者删除收藏
     addOrDelFavorite: async (comicId, folderId, isAdding) => {
-      if (!isAdding) {
-        let res = await Network.post(
-          `${this.baseUrl}/user/operation_v2?op=del_bookmark&comic_id=${comicId}`
-        );
-        if (!res.status || res.status >= 400) {
-          throw __wbHttpErr(res);
-        }
-        return "ok";
-      } else {
-        let res = await Network.post(
-          `${this.baseUrl}/user/operation_v2?op=set_bookmark&comic_id=${comicId}&chapter_slot=0`
-        );
-        if (!res.status || res.status >= 400) {
-          throw __wbHttpErr(res);
-        }
-        return "ok";
+      if (!this._resolveTsid()) await this._tryReLogin();
+      const opUrl = !isAdding
+        ? `${this.baseUrl}/user/operation_v2?op=del_bookmark&comic_id=${comicId}`
+        : `${this.baseUrl}/user/operation_v2?op=set_bookmark&comic_id=${comicId}&chapter_slot=0`;
+      let res = await Network.post(opUrl, this._headers);
+      if (res.status === 401 && await this._tryReLogin()) {
+        res = await Network.post(opUrl, this._headers);
       }
+      if (!res.status || res.status >= 400) {
+        throw __wbHttpErr(res);
+      }
+      return "ok";
     },
     // 加载收藏夹, 仅当multiFolder为true时有效
     // 当comicId不为null时, 需要同时返回包含该漫画的收藏夹
     loadFolders: null,
     /// 加载漫画
     loadComics: async (page, folder) => {
-      let res = await Network.get(`${this.baseUrl}/user/my_bookshelf`);
+      if (!this._resolveTsid()) await this._tryReLogin();
+      let res = await this._getWithFailover(`/user/my_bookshelf`);
+      if (res.status === 401 && await this._tryReLogin()) {
+        res = await this._getWithFailover(`/user/my_bookshelf`);
+      }
       if (res.status !== 200) {
         throw __wbHttpErr(res);
       }
@@ -482,7 +599,7 @@ class Baozi extends ComicSource {
   comic = {
     // 加载漫画信息
     loadInfo: async (id) => {
-      let res = await Network.get(`${this.baseUrl}/comic/${id}`, this._headers);
+      let res = await this._getWithFailover(`/comic/${id}`);
       if (res.status !== 200) {
         throw __wbHttpErr(res);
       }
@@ -630,7 +747,7 @@ class Baozi extends ComicSource {
 
       for (let guard = 0; guard < 20 && currentPageUrl && !seenPages.has(currentPageUrl); guard++) {
         seenPages.add(currentPageUrl);
-        const res = await Network.get(currentPageUrl, this._headers);
+        const res = await this._getWithFailover(currentPageUrl);
         if (res.status !== 200) {
           if (images.length > 0) break;
           throw __wbHttpErr(res);

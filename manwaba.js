@@ -46,7 +46,7 @@ class ManWaBa extends ComicSource {
   // unique id of the source
   key = "manwaba";
 
-  version = "1.2.4";
+  version = "1.2.5";
 
   tags = ["A级", "18+", "韩漫", "中文"];
 
@@ -55,22 +55,29 @@ class ManWaBa extends ComicSource {
   // update url
   url = "https://yujunluo.github.io/venera-sources/manwaba.js";
 
-  // mwuu.cc -> manwauu.cc -> www.manwacs.cc（避免 POST 遇 301 被转为 GET 触发 405）
-  baseHost = "https://www.manwacs.cc";
-  api = "https://www.manwacs.cc/api";
+  // mwuu.cc -> manwauu.cc -> www.manwacs.cc -> www.mwli.cc（避免 POST 遇 301 被转为 GET 触发 405）
+  baseHost = "https://www.mwli.cc";
+  api = "https://www.mwli.cc/api";
+  IMAGE_ROUTES = [
+    "https://52.128.238.250:5367",
+    "https://38.147.106.154:8088",
+    "https://38.246.114.12:8067",
+    "https://mwtusi.cc",
+    "https://tu.mwzu.cc",
+  ];
 
   settings = {
     mirrorSite: {
       title: "分流站点选择",
       type: "select",
       options: [
-        { value: "https://www.manwacs.cc", text: "www.manwacs.cc (漫蛙吧API·直连/代理双通)" },
+        { value: "https://www.mwli.cc", text: "www.mwli.cc (漫蛙吧API·直连/代理双通)" },
         { value: "https://manwaun.cc", text: "manwaun.cc (正牌漫蛙镜像1·仅国内直连)" },
         { value: "https://manwaur.cc", text: "manwaur.cc (正牌漫蛙镜像2·仅国内直连)" },
         { value: "https://manwaul.cc", text: "manwaul.cc (正牌漫蛙镜像3·仅国内直连)" },
         { value: "https://manwaus.cc", text: "manwaus.cc (正牌漫蛙镜像4·仅国内直连)" },
       ],
-      default: "https://www.manwacs.cc",
+      default: "https://www.mwli.cc",
     },
     customMirror: {
       title: "自定义正牌漫蛙镜像域名（选填，发布页 manwajs.vip）",
@@ -94,10 +101,16 @@ class ManWaBa extends ComicSource {
     if (custom) {
       if (!/^https?:\/\//i.test(custom)) custom = "https://" + custom;
       custom = custom.replace(/\/+$/, "");
-      return { url: custom, isHtmlMirror: !custom.includes("manwacs.cc") };
+      if (custom.includes("manwacs.cc") || custom.includes("mwli.cc")) {
+        return { url: "https://www.mwli.cc", isHtmlMirror: false };
+      }
+      return { url: custom, isHtmlMirror: true };
     }
-    let site = (this.loadSetting("mirrorSite") || "https://www.manwacs.cc").trim().replace(/\/+$/, "");
-    return { url: site, isHtmlMirror: site !== "https://www.manwacs.cc" };
+    let site = (this.loadSetting("mirrorSite") || "https://www.mwli.cc").trim().replace(/\/+$/, "");
+    if (!site || site.includes("manwacs.cc") || site.includes("mwli.cc")) {
+      return { url: "https://www.mwli.cc", isHtmlMirror: false };
+    }
+    return { url: site, isHtmlMirror: true };
   }
 
   _toAbsUrl(href, siteUrl) {
@@ -645,7 +658,7 @@ class ManWaBa extends ComicSource {
       let params = {
         page: 1,
         pageSize: 1,
-        imageSource: "https://tu.mhttu.cc",
+        imageSource: this.IMAGE_ROUTES[0],
       };
       let pageNum = await this.fetchJson(imgApi, {
         params,
@@ -670,43 +683,57 @@ class ManWaBa extends ComicSource {
     onImageLoad: (url, comicId, epId) => {
       const site = this.activeSite;
       const refererHost = site.isHtmlMirror ? site.url : this.baseHost;
-      const isManwaV2022 = String(url || "").includes("v=20220724");
+      const rawUrl = String(url || "");
+      const isManwaV2022 = rawUrl.includes("v=20220724");
       const AES_KEY = "0B6666A0-BB59-1381-B746-a0E4C9AC";
-      return {
-        url: url,
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-          "Referer": `${refererHost}/`,
-        },
-        onResponse: function (buffer) {
-          const bytes = new Uint8Array(buffer);
-          if (bytes.length < 16) return buffer;
-          const isImage =
-            (bytes[0] === 0xff && bytes[1] === 0xd8) ||
-            (bytes[0] === 0x89 && bytes[1] === 0x50) ||
-            (bytes[0] === 0x47 && bytes[1] === 0x49) ||
-            (bytes[0] === 0x52 && bytes[1] === 0x49);
-          if (isImage) return buffer;
-          if (isManwaV2022) {
-            const key16 = Convert.encodeUtf8("my2ecret782ecret");
-            const blkLen = Math.floor(bytes.length / 16) * 16;
-            if (blkLen === bytes.length) {
-              return Convert.decryptAesCbc(buffer, key16, key16);
-            }
-            const decHead = new Uint8Array(Convert.decryptAesCbc(buffer.slice(0, blkLen), key16, key16));
-            const out = new Uint8Array(bytes.length);
-            out.set(decHead, 0);
-            out.set(bytes.subarray(blkLen), blkLen);
-            return out.buffer;
+      const pathMatch = !site.isHtmlMirror ? rawUrl.match(/^https?:\/\/[^/]+(\/en_images\/.*)$/i) : null;
+      const relImgPath = pathMatch ? pathMatch[1] : "";
+      const routes = this.IMAGE_ROUTES;
+      const decryptFn = function (buffer) {
+        const bytes = new Uint8Array(buffer);
+        if (bytes.length < 16) return buffer;
+        const isImage =
+          (bytes[0] === 0xff && bytes[1] === 0xd8) ||
+          (bytes[0] === 0x89 && bytes[1] === 0x50) ||
+          (bytes[0] === 0x47 && bytes[1] === 0x49) ||
+          (bytes[0] === 0x52 && bytes[1] === 0x49);
+        if (isImage) return buffer;
+        if (isManwaV2022) {
+          const key16 = Convert.encodeUtf8("my2ecret782ecret");
+          const blkLen = Math.floor(bytes.length / 16) * 16;
+          if (blkLen === bytes.length) {
+            return Convert.decryptAesCbc(buffer, key16, key16);
           }
-          if (bytes.length < 32) return buffer;
-          const key = Convert.encodeUtf8(AES_KEY).slice(0, 32);
-          const iv = buffer.slice(0, 16);
-          const cipher = buffer.slice(16);
-          return Convert.decryptAesCbc(cipher, key, iv);
-        },
+          const decHead = new Uint8Array(Convert.decryptAesCbc(buffer.slice(0, blkLen), key16, key16));
+          const out = new Uint8Array(bytes.length);
+          out.set(decHead, 0);
+          out.set(bytes.subarray(blkLen), blkLen);
+          return out.buffer;
+        }
+        if (bytes.length < 32) return buffer;
+        const key = Convert.encodeUtf8(AES_KEY).slice(0, 32);
+        const iv = buffer.slice(0, 16);
+        const cipher = buffer.slice(16);
+        return Convert.decryptAesCbc(cipher, key, iv);
       };
+      const buildCfg = (routeIdx) => {
+        const targetUrl = (routeIdx === 0 || !relImgPath)
+          ? rawUrl
+          : (routes[routeIdx] + relImgPath);
+        return {
+          url: targetUrl,
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+            "Referer": `${refererHost}/`,
+          },
+          onResponse: decryptFn,
+          onLoadFailed: (relImgPath && routeIdx + 1 < routes.length)
+            ? () => buildCfg(routeIdx + 1)
+            : undefined,
+        };
+      };
+      return buildCfg(0);
     },
     onThumbnailLoad: (url) => {
       const site = this.activeSite;

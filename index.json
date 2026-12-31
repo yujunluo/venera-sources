@@ -3,28 +3,28 @@
     "name": "拷贝漫画",
     "fileName": "copy_manga.js",
     "key": "copy_manga",
-    "version": "1.4.10",
+    "version": "1.4.11",
     "url": "https://yujunluo.github.io/venera-sources/copy_manga.js"
   },
   {
     "name": "拷贝漫画(多账号)",
     "fileName": "copy_manga_multi_accounts.js",
     "key": "copy_manga_multi_accounts",
-    "version": "1.4.6",
+    "version": "1.4.7",
     "url": "https://yujunluo.github.io/venera-sources/copy_manga_multi_accounts.js"
   },
   {
     "name": "Komiic",
     "fileName": "komiic.js",
     "key": "Komiic",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "url": "https://yujunluo.github.io/venera-sources/komiic.js"
   },
   {
     "name": "包子漫画",
     "fileName": "baozi.js",
     "key": "baozi",
-    "version": "1.2.5",
+    "version": "1.2.6",
     "url": "https://yujunluo.github.io/venera-sources/baozi.js"
   },
   {
@@ -45,7 +45,7 @@
     "name": "紳士漫畫",
     "fileName": "wnacg.js",
     "key": "wnacg",
-    "version": "1.0.12",
+    "version": "1.0.13",
     "description": "紳士漫畫漫畫源, 不能使用時請嘗試更換URL",
     "url": "https://yujunluo.github.io/venera-sources/wnacg.js"
   },
@@ -60,7 +60,7 @@
     "name": "禁漫天堂",
     "fileName": "jm.js",
     "key": "jm",
-    "version": "1.4.6",
+    "version": "1.4.7",
     "description": "禁漫天堂漫畫源, 不能使用時請嘗試切換分流",
     "url": "https://yujunluo.github.io/venera-sources/jm.js"
   },
@@ -83,14 +83,14 @@
     "name": "漫画柜",
     "fileName": "manhuagui.js",
     "key": "ManHuaGui",
-    "version": "1.2.8",
+    "version": "1.2.9",
     "url": "https://yujunluo.github.io/venera-sources/manhuagui.js"
   },
   {
     "name": "漫蛙吧",
     "fileName": "manwaba.js",
     "key": "manwaba",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "url": "https://yujunluo.github.io/venera-sources/manwaba.js"
   },
   {
@@ -118,7 +118,7 @@
     "name": "18漫画",
     "fileName": "mh18.js",
     "key": "mh18",
-    "version": "2.0.5",
+    "version": "2.0.6",
     "url": "https://yujunluo.github.io/venera-sources/mh18.js"
   },
   {
@@ -146,14 +146,14 @@
     "name": "jcomic.net",
     "fileName": "jcomic.js",
     "key": "jcomic",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "url": "https://yujunluo.github.io/venera-sources/jcomic.js"
   },
   {
     "name": "热辣漫画",
     "fileName": "hot_manga.js",
     "key": "hot_manga",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "url": "https://yujunluo.github.io/venera-sources/hot_manga.js"
   },
   {
@@ -188,7 +188,7 @@
     "name": "来漫画",
     "fileName": "laimanhua.js",
     "key": "laimanhua",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "url": "https://yujunluo.github.io/venera-sources/laimanhua.js"
   },
   {
@@ -230,7 +230,7 @@
     "name": "布丁漫画",
     "fileName": "budingmanhua.js",
     "key": "budingmanhua",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/budingmanhua.js"
   },
   {
@@ -251,7 +251,7 @@
     "name": "花火漫画",
     "fileName": "hanabimanga.js",
     "key": "hanabimanga",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "url": "https://yujunluo.github.io/venera-sources/hanabimanga.js"
   },
   {
@@ -265,7 +265,7 @@
     "name": "六漫画",
     "fileName": "liumanhua.js",
     "key": "liumanhua",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/liumanhua.js"
   },
   {
@@ -321,7 +321,7 @@
     "name": "云虫漫画",
     "fileName": "cloudinsect.js",
     "key": "cloudinsect",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/cloudinsect.js"
   },
   {
@@ -349,7 +349,7 @@
     "name": "Comico.moe",
     "fileName": "comicomoe.js",
     "key": "comicomoe",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/comicomoe.js"
   },
   {
@@ -391,7 +391,7 @@
     "name": "Swarm",
     "fileName": "swarm_comic.js",
     "key": "swarm_comic",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/swarm_comic.js"
   },
   {
@@ -412,7 +412,7 @@
     "name": "Gallery Epic",
     "fileName": "galleryepic.js",
     "key": "galleryepic",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "url": "https://yujunluo.github.io/venera-sources/galleryepic.js"
   },
   {
@@ -447,7 +447,7 @@
     "name": "秀色女神",
     "fileName": "xsnvshen.js",
     "key": "xsnvshen",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/xsnvshen.js"
   },
   {
@@ -468,7 +468,7 @@
     "name": "极速漫画",
     "fileName": "jisumanhua.js",
     "key": "jisumanhua",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/jisumanhua.js"
   },
   {
@@ -531,7 +531,7 @@
     "name": "Weeb Central",
     "fileName": "weebcentral.js",
     "key": "weebcentral",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "url": "https://yujunluo.github.io/venera-sources/weebcentral.js"
   },
   {
@@ -575,13 +575,6 @@
     "key": "comicdays",
     "version": "1.0.1",
     "url": "https://yujunluo.github.io/venera-sources/comicdays.js"
-  },
-  {
-    "name": "Say Comics",
-    "fileName": "saycomic.js",
-    "key": "saycomic",
-    "version": "1.0.1",
-    "url": "https://yujunluo.github.io/venera-sources/saycomic.js"
   },
   {
     "name": "コミックゼノン",

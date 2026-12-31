@@ -69,7 +69,7 @@ class Liumanhua extends ComicSource {
 
     key = "liumanhua";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
@@ -156,16 +156,27 @@ class Liumanhua extends ComicSource {
     }
 
     parseComicCard(node) {
-        const titleLink = node.querySelector("p.title a") ||
+        const titleLink = node.querySelector("h3 a") ||
+            node.querySelector("p.title a") ||
             node.querySelector("li.title > a") ||
             node.querySelector(".comic__title a") ||
             node.querySelector("a[title]");
         if (!titleLink) return null;
 
-        const title = String(titleLink.attributes?.title || "").trim() || this.text(titleLink);
+        const imgEl = node.querySelector("a.card-image img") ||
+            node.querySelector("img.cover") ||
+            node.querySelector("img");
+        const title = String(titleLink.attributes?.title || "").trim() ||
+            this.text(titleLink) ||
+            String(imgEl?.attributes?.alt || "").trim();
         if (!title || /打不开请更新|请更新\s*app/i.test(title)) return null;
 
-        const href = String(titleLink.attributes?.href || node.querySelector("a")?.attributes?.href || "").trim();
+        const href = String(
+            titleLink.attributes?.href ||
+            node.querySelector("a.card-image")?.attributes?.href ||
+            node.querySelector("a")?.attributes?.href ||
+            ""
+        ).trim();
         let id;
         try {
             id = this.cleanComicId(href);
@@ -173,7 +184,6 @@ class Liumanhua extends ComicSource {
             return null;
         }
 
-        const imgEl = node.querySelector("img.cover") || node.querySelector("img");
         const cover = this.fixUrl(
             imgEl?.attributes?.["data-original"] ||
             imgEl?.attributes?.["data-src"] ||
@@ -182,8 +192,11 @@ class Liumanhua extends ComicSource {
         );
         if (!cover) return null;
 
-        const latest = this.text(node.querySelector("span.msg"));
-        const author = this.text(node.querySelector("p.tip a")) || this.text(node.querySelector("p.tip"));
+        const latest = this.text(node.querySelector("a.chapter-link")) ||
+            this.text(node.querySelector("span.msg"));
+        const author = this.text(node.querySelector("p.byline")) ||
+            this.text(node.querySelector("p.tip a")) ||
+            this.text(node.querySelector("p.tip"));
 
         return new Comic({
             id,
@@ -197,7 +210,7 @@ class Liumanhua extends ComicSource {
 
     parseListingDoc(doc, currentPage) {
         const p = currentPage || 1;
-        let nodes = doc.querySelectorAll(".bookList_3 .item, .bookList_1 .item, .bookList_2 .item");
+        let nodes = doc.querySelectorAll("article.comic-card, .shelf-grid .comic-card, .bookList_3 .item, .bookList_1 .item, .bookList_2 .item");
         if (!nodes || nodes.length === 0) {
             nodes = doc.querySelectorAll("div.cy_list_mh ul, .common-comic-item");
         }
@@ -212,10 +225,10 @@ class Liumanhua extends ComicSource {
         }
 
         let maxPage = p;
-        const pageLinks = doc.querySelectorAll(".page-pagination a, #Pagination a, .NewPages a");
+        const pageLinks = doc.querySelectorAll(".page-pagination a, #Pagination a, .NewPages a, .pagination a, a[href*='/page/'], a[href*='page=']");
         for (const a of pageLinks) {
             const href = String(a.attributes?.href || "");
-            const m = href.match(/\/page\/(\d+)/i) || href.match(/\/search\/[^/]+\/(\d+)/i);
+            const m = href.match(/\/page\/(\d+)/i) || href.match(/[?&]page=(\d+)/i) || href.match(/\/search\/[^/]+\/(\d+)/i);
             if (m) {
                 const num = parseInt(m[1], 10);
                 if (Number.isInteger(num) && num > maxPage) maxPage = num;
@@ -324,7 +337,8 @@ class Liumanhua extends ComicSource {
     categoryComics = {
         load: async (category, param, options, page) => {
             const p = page || 1;
-            const sort = (options && options[0]) || "hits";
+            const rawSort = (options && options[0]) || "hits";
+            const sort = String(rawSort).split("-")[0] || "hits";
             const catParam = (param && category !== "全部") ? String(param).trim() : "";
             return this.loadCategoryListing(catParam, sort, p);
         },
@@ -351,16 +365,29 @@ class Liumanhua extends ComicSource {
             }
             this._lastSearchAt = Date.now();
 
-            const path = `/search/${encodeURIComponent(kw)}/${p}`;
+            const path = `/search?key=${encodeURIComponent(kw)}${p > 1 ? `&page=${p}` : ""}`;
             const html = await this.getHtml(path, this.HOST + "/");
             if (html.indexOf('id="code-div"') !== -1) {
                 throw new Error("触发源站搜索验证码，请稍后再试");
             }
             const doc = new HtmlDocument(html);
             try {
-                return this.parseListingDoc(doc, p);
+                const parsed = this.parseListingDoc(doc, p);
+                if (parsed.comics.length > 0 || p > 1) return parsed;
             } finally {
                 doc.dispose();
+            }
+            // 兼容旧版 /search/<kw>/<p> 路由回退
+            try {
+                const legacyHtml = await this.getHtml(`/search/${encodeURIComponent(kw)}/${p}`, this.HOST + "/");
+                const legacyDoc = new HtmlDocument(legacyHtml);
+                try {
+                    return this.parseListingDoc(legacyDoc, p);
+                } finally {
+                    legacyDoc.dispose();
+                }
+            } catch (_) {
+                return { comics: [], maxPage: 1 };
             }
         },
         optionList: [],
@@ -378,14 +405,15 @@ class Liumanhua extends ComicSource {
                     return String(el?.attributes?.content || "").trim();
                 };
 
-                let title = this.text(doc.querySelector("h1.name_mh")) ||
+                let title = this.text(doc.querySelector("article.work-intro h1")) ||
+                    this.text(doc.querySelector("h1.name_mh")) ||
                     this.text(doc.querySelector(".comicInfo .info .title")) ||
                     this.text(doc.querySelector("div.cy_info div.cy_title")) ||
                     meta("og:title").replace(/_漫画.*$/, "").replace(/\s*-\s*六漫画.*$/, "").trim();
                 if (!title) throw new Error("未解析到漫画标题，该作品可能已被下架");
 
                 const cover = this.fixUrl(
-                    doc.querySelector(".comicInfo .cover img, div.cy_info_cover img")?.attributes?.src ||
+                    doc.querySelector(".work-cover img, .comicInfo .cover img, div.cy_info_cover img")?.attributes?.src ||
                     meta("og:image")
                 );
                 if (!cover) throw new Error("未解析到漫画封面");
@@ -394,6 +422,19 @@ class Liumanhua extends ComicSource {
                 let statusStr = "";
                 let updateTime = meta("og:date");
                 const genres = [];
+
+                const creditsEl = doc.querySelector("article.work-intro p.credits");
+                if (creditsEl) {
+                    const stSpan = creditsEl.querySelector("span");
+                    const tmEl = creditsEl.querySelector("time");
+                    if (stSpan) statusStr = this.text(stSpan);
+                    if (tmEl) updateTime = this.text(tmEl);
+                    let rawAuthor = this.text(creditsEl);
+                    if (statusStr) rawAuthor = rawAuthor.replace(statusStr, "");
+                    if (updateTime) rawAuthor = rawAuthor.replace(updateTime, "");
+                    rawAuthor = rawAuthor.trim();
+                    if (rawAuthor) author = rawAuthor;
+                }
 
                 for (const sp of doc.querySelectorAll(".comicInfo .info span, div.cy_xinxi span")) {
                     const line = this.text(sp);
@@ -407,12 +448,13 @@ class Liumanhua extends ComicSource {
                     }
                 }
 
-                for (const a of doc.querySelectorAll(".comicInfo .info p.gray a, div.cy_xinxi a[href*='/tags/']")) {
+                for (const a of doc.querySelectorAll("article.work-intro p.work-type a, .comicInfo .info p.gray a, div.cy_xinxi a[href*='/tags/']")) {
                     const g = this.text(a);
                     if (g && !genres.includes(g)) genres.push(g);
                 }
 
-                const description = this.text(doc.querySelector(".comicInfo .info p.content")) ||
+                const description = this.text(doc.querySelector("article.work-intro div.synopsis")) ||
+                    this.text(doc.querySelector(".comicInfo .info p.content")) ||
                     this.text(doc.querySelector("div.cy_desc #comic-description")) ||
                     meta("og:description");
 
@@ -423,10 +465,15 @@ class Liumanhua extends ComicSource {
 
                 const chapters = new Map();
                 let apiChapters = [];
-                try {
-                    const chJson = await this.getJson(`/api/Comic/chapter?mid=${encodeURIComponent(cid)}`, `${this.HOST}${detailPath}`);
-                    if (Array.isArray(chJson?.data)) apiChapters = chJson.data;
-                } catch (_) {}
+                for (const apiPath of [`/api/Comic/chapter?mid=${encodeURIComponent(cid)}`, `/index.php/api/Comic/chapter?mid=${encodeURIComponent(cid)}`]) {
+                    try {
+                        const chJson = await this.getJson(apiPath, `${this.HOST}${detailPath}`);
+                        if (Array.isArray(chJson?.data) && chJson.data.length > 0) {
+                            apiChapters = chJson.data;
+                            break;
+                        }
+                    } catch (_) {}
+                }
 
                 for (const item of apiChapters) {
                     const rawId = item?.id != null ? String(item.id).trim() : "";

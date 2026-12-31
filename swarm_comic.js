@@ -159,7 +159,7 @@ class SwarmComic extends ComicSource {
 
     key = "swarm_comic";
 
-    version = "1.0.1";
+    version = "1.0.2";
 
     minAppVersion = "1.4.0";
 
@@ -169,7 +169,7 @@ class SwarmComic extends ComicSource {
 
     HOST = "https://swarm.ws";
 
-    PAYLOAD_SECRET = "e3bca6f9a7e64e369ddc450bb7ff295b3d78e7d4fcb148c10d10ae9385476a5f";
+    PAYLOAD_SECRET = "swarm-browser-payload-v1";
 
     UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -714,7 +714,12 @@ class SwarmComic extends ComicSource {
     }
 
     encryptPagePayload(chapterId) {
-        const jsonStr = JSON.stringify({ chapterId: String(chapterId) });
+        const jsonStr = JSON.stringify({
+            chapterId: String(chapterId),
+            nocache: false,
+            clean: false,
+            force: false,
+        });
         const keyBuf = Convert.sha256(Convert.encodeUtf8(this.PAYLOAD_SECRET));
         const key32 = new Uint8Array(keyBuf);
         const iv16 = new Uint8Array(16);

@@ -98,7 +98,7 @@ class Tongli extends ComicSource {
 
     key = "tongli";
 
-    version = "1.0.0";
+    version = "1.0.1";
 
     minAppVersion = "1.4.0";
 
@@ -169,11 +169,78 @@ class Tongli extends ComicSource {
             });
             return "ok";
         },
+        loginWithWebview: {
+            url: "https://ebook.tongli.com.tw/member",
+            checkStatus: (url, title) => {
+                const synced = this._syncFromLocalStorage();
+                return !!(synced && synced.isUser && synced.token);
+            },
+            onLoginSuccess: () => {
+                this._syncFromLocalStorage();
+            },
+        },
         logout: () => {
             this.deleteData("firebase_auth");
+            this.deleteData("_localStorage");
+            this.deleteData("_cookies");
+            try {
+                Network.deleteCookies(this.WEB_URL);
+            } catch (_) {}
         },
         registerWebsite: "https://ebook.tongli.com.tw/member",
     };
+
+    _syncFromLocalStorage() {
+        const ls = this.loadData("_localStorage");
+        if (!ls || typeof ls !== "object") return null;
+        const keys = Object.keys(ls).filter(k =>
+            k.indexOf("firebase:authUser:") === 0 || /firebase.*authUser/i.test(k)
+        );
+        const cur = this.loadData("firebase_auth");
+        for (const k of keys) {
+            let obj = ls[k];
+            if (typeof obj === "string") {
+                try { obj = JSON.parse(obj); } catch (_) { continue; }
+            }
+            if (!obj || typeof obj !== "object") continue;
+            const sts = (obj.stsTokenManager && typeof obj.stsTokenManager === "object")
+                ? obj.stsTokenManager
+                : obj;
+            const accessToken = sts.accessToken || obj.idToken || obj.token || "";
+            if (!accessToken) continue;
+            const refreshToken = sts.refreshToken || obj.refreshToken || "";
+            const rawExp = Number(sts.expirationTime || obj.expires || 0);
+            const expires = rawExp > 0
+                ? (rawExp > 1e12 ? rawExp : rawExp * 1000)
+                : (Date.now() + this.TOKEN_TTL_MS);
+            const isUser = obj.isAnonymous === true ? false : true;
+            if (cur && cur.isUser && !isUser) continue;
+            if (cur && cur.isUser === isUser && cur.token && Number(cur.expires || 0) >= expires &&
+                (cur.token === String(accessToken) || Number(cur.expires || 0) > expires)) {
+                return cur;
+            }
+            const next = {
+                token: String(accessToken),
+                refreshToken: String(refreshToken),
+                expires: expires,
+                isUser: isUser,
+            };
+            this.saveData("firebase_auth", next);
+            return next;
+        }
+        return null;
+    }
+
+    async _tryPasswordReLogin() {
+        const acc = this.loadData("account");
+        if (!Array.isArray(acc) || !acc[0] || !acc[1]) return null;
+        try {
+            await this.account.login(acc[0], acc[1]);
+            const next = this.loadData("firebase_auth");
+            if (next && next.token) return next.token;
+        } catch (_) {}
+        return null;
+    }
 
     baseHeaders(token) {
         const hdrs = {
@@ -189,7 +256,7 @@ class Tongli extends ComicSource {
         return hdrs;
     }
 
-    async loginAnonymous() {
+    async loginAnonymous(persist = true) {
         const endpoints = [
             `https://www.googleapis.com/identitytoolkit/v3/relyingparty/signupNewUser?key=${this.FIREBASE_KEY}`,
             `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${this.FIREBASE_KEY}`,
@@ -210,12 +277,14 @@ class Tongli extends ComicSource {
                     const idToken = dto.idToken || dto.id_token;
                     const refreshToken = dto.refreshToken || dto.refresh_token;
                     if (idToken) {
-                        this.saveData("firebase_auth", {
-                            token: idToken,
-                            refreshToken: refreshToken || "",
-                            expires: Date.now() + this.TOKEN_TTL_MS,
-                            isUser: false,
-                        });
+                        if (persist) {
+                            this.saveData("firebase_auth", {
+                                token: idToken,
+                                refreshToken: refreshToken || "",
+                                expires: Date.now() + this.TOKEN_TTL_MS,
+                                isUser: false,
+                            });
+                        }
                         return idToken;
                     }
                 }
@@ -231,6 +300,7 @@ class Tongli extends ComicSource {
     }
 
     async refreshFirebaseToken(refreshToken, isUser) {
+        let tokenTrulyInvalid = false;
         try {
             const res = await Network.post(
                 `https://securetoken.googleapis.com/v1/token?key=${this.FIREBASE_KEY}`,
@@ -256,23 +326,61 @@ class Tongli extends ComicSource {
                     });
                     return idToken;
                 }
+            } else if (res.status === 400 || res.status === 401 || res.status === 403) {
+                tokenTrulyInvalid = true;
             }
-        } catch (_) {}
+        } catch (_) {
+            // 网络波动失败时保留 isUser 会话，不误删用户登录态
+        }
+
+        if (isUser) {
+            if (tokenTrulyInvalid) {
+                const relogTok = await this._tryPasswordReLogin();
+                if (relogTok) return relogTok;
+                this.deleteData("firebase_auth");
+                this.deleteData("_localStorage");
+                return await this.loginAnonymous(true);
+            }
+            // 临时网络抖动：不覆盖/不删除 isUser 的 firebase_auth，单次用不落盘匿名令牌兜底
+            const cur = this.loadData("firebase_auth");
+            if (cur && cur.token && cur.expires && Date.now() < Number(cur.expires)) {
+                return cur.token;
+            }
+            return await this.loginAnonymous(false);
+        }
+
         this.deleteData("firebase_auth");
-        return await this.loginAnonymous();
+        return await this.loginAnonymous(true);
     }
 
     async getToken(forceRefresh) {
-        const saved = this.loadData("firebase_auth");
+        let saved = this.loadData("firebase_auth");
+        if (!saved || typeof saved !== "object" || !saved.token || !saved.isUser) {
+            const synced = this._syncFromLocalStorage();
+            if (synced && synced.token) saved = synced;
+        }
         if (saved && typeof saved === "object" && saved.token) {
             if (!forceRefresh && saved.expires && Date.now() < Number(saved.expires)) {
                 return saved.token;
             }
+            if (saved.isUser && !forceRefresh) {
+                const lsSynced = this._syncFromLocalStorage();
+                if (lsSynced && lsSynced.token && lsSynced.token !== saved.token &&
+                    lsSynced.expires && Date.now() < Number(lsSynced.expires)) {
+                    return lsSynced.token;
+                }
+            }
             if (saved.refreshToken) {
                 return await this.refreshFirebaseToken(saved.refreshToken, saved.isUser);
             }
+            if (saved.isUser) {
+                const relogTok = await this._tryPasswordReLogin();
+                if (relogTok) return relogTok;
+            }
         }
-        return await this.loginAnonymous();
+        const relogTok = await this._tryPasswordReLogin();
+        if (relogTok) return relogTok;
+        return await this.loginAnonymous(true);
     }
 
     async apiGet(path, needAuth) {

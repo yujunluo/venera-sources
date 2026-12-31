@@ -48,7 +48,7 @@ class CloudInsect extends ComicSource {
 
     key = "cloudinsect";
 
-    version = "1.0.2";
+    version = "1.0.3";
 
     minAppVersion = "1.4.0";
 
@@ -103,17 +103,32 @@ class CloudInsect extends ComicSource {
         return res.body;
     }
 
+    allLangTexts(node) {
+        if (!node) return "";
+        const attrs = node.attributes || {};
+        const parts = [this.text(node)];
+        for (const k of ["data-zh", "data-zh-hans", "data-zh-hant", "data-en", "data-ja"]) {
+            if (attrs[k]) {
+                parts.push(String(attrs[k]).replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim());
+            }
+        }
+        return parts.filter(Boolean).join(" ");
+    }
+
     async parseCatalog() {
         const html = await this.getHtml("/", this.HOST + "/");
         const doc = new HtmlDocument(html);
         try {
-            const title = this.zhText(doc.querySelector("#site-title")) || "云虫";
-            const description = this.zhText(doc.querySelector("p.subtitle")) || "WLOP 原创全彩厚涂漫画《云虫》";
+            const titleNode = doc.querySelector("#site-title");
+            const subNode = doc.querySelector("p.subtitle");
+            const title = this.zhText(titleNode) || "云虫";
+            const description = this.zhText(subNode) || "WLOP 原创全彩厚涂漫画《云虫》";
 
             const rows = doc.querySelectorAll("nav.catalog a.chapter-row, a.chapter-row");
             let cover = "";
             const chapters = new Map();
             const chapterTitles = [];
+            const extraTexts = [this.allLangTexts(titleNode), this.allLangTexts(subNode)];
 
             // 首页目录本身即为正序（01 第零章 楔子 → 最新章）
             for (const row of rows) {
@@ -130,11 +145,13 @@ class CloudInsect extends ComicSource {
                     .split(/[?#]/)[0]
                     .trim();
                 if (!epPath) continue;
-                const chName = this.zhText(row.querySelector(".chapter-name")) || this.text(row);
+                const nameNode = row.querySelector(".chapter-name");
+                const chName = this.zhText(nameNode) || this.text(row);
                 if (!chName) continue;
                 if (!chapters.has(epPath)) {
                     chapters.set(epPath, chName);
                     chapterTitles.push(chName);
+                    extraTexts.push(this.allLangTexts(nameNode || row));
                 }
             }
 
@@ -158,6 +175,7 @@ class CloudInsect extends ComicSource {
                 description,
                 chapters,
                 chapterTitles,
+                extraTexts,
                 comic,
             };
         } finally {
@@ -207,7 +225,7 @@ class CloudInsect extends ComicSource {
         load: async (keyword, options, page) => {
             const kw = String(keyword || "").trim().toLowerCase();
             if (!kw) return { comics: [], maxPage: 1 };
-            const { comic, chapterTitles } = await this.parseCatalog();
+            const { comic, chapterTitles, extraTexts } = await this.parseCatalog();
             const haystack = [
                 comic.id,
                 comic.title,
@@ -215,12 +233,15 @@ class CloudInsect extends ComicSource {
                 comic.description,
                 ...(comic.tags || []),
                 ...chapterTitles,
+                ...(extraTexts || []),
                 "云虫",
                 "云虫漫画",
                 "鬼刀",
                 "wlop",
                 "cloudinsect",
                 "cloud insect",
+                "manhua",
+                "original",
                 "乌骓",
                 "项羽",
             ].join(" ").toLowerCase();

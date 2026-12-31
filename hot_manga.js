@@ -48,7 +48,7 @@ class HotManga extends ComicSource {
 
     key = "hot_manga"
 
-    version = "1.0.4"
+    version = "1.0.5"
 
     tags = ["S级", "综合", "中文"]
 
@@ -60,9 +60,42 @@ class HotManga extends ComicSource {
 
     static defaultApiUrl = 'api.manga2026.xyz'
 
+    _resolveToken() {
+        let tok = this.loadData('token')
+        if (tok && typeof tok === 'string' && tok.trim()) return tok.trim()
+        const ls = this.loadData('_localStorage')
+        if (ls && typeof ls === 'object') {
+            for (const k of ['token', 'access_token', 'user', 'auth']) {
+                if (!ls[k]) continue
+                let v = ls[k]
+                if (typeof v === 'string' && (v.trim().startsWith('{') || v.trim().startsWith('"'))) {
+                    try { v = JSON.parse(v.trim()) } catch (_) {}
+                }
+                const cand = typeof v === 'string' ? v.trim() : (v && typeof v === 'object' ? String(v.token || '').trim() : '')
+                if (cand) {
+                    this.saveData('token', cand)
+                    return cand
+                }
+            }
+        }
+        return ''
+    }
+
+    async _tryReLogin() {
+        const acc = this.loadData('account')
+        if (!Array.isArray(acc) || !acc[0] || !acc[1]) return ''
+        try {
+            await this.account.login(acc[0], acc[1])
+            return this.loadData('token') || ''
+        } catch (_) {
+            return ''
+        }
+    }
+
     get headers() {
+        const tok = this._resolveToken()
         return {
-            "Authorization": this.loadData('token') ? `Token ${this.loadData('token')}` : '',
+            "Authorization": tok ? `Token ${tok}` : '',
             "Accept": "application/json",
             "webp": "1",
             "platform": "3",
@@ -108,6 +141,8 @@ class HotManga extends ComicSource {
 
         logout: () => {
             this.deleteData('token')
+            this.deleteData('_localStorage')
+            this.deleteData('_cookies')
         },
 
         registerWebsite: "https://www.manga2026.xyz/web/login/loginByAccount"
@@ -466,7 +501,10 @@ class HotManga extends ComicSource {
         multiFolder: false,
         addOrDelFavorite: async (comicId, folderId, isAdding) => {
             let is_collect = isAdding ? 1 : 0
-            let token = this.loadData("token");
+            let token = this._resolveToken() || await this._tryReLogin();
+            if (!token) {
+                throw "需要登录账号：该功能需登录热辣漫画账号后才能使用";
+            }
 
             let comicData = await Network.get(
                 `${this.apiUrl}/api/v3/comic2/${comicId}?in_mainland=true&platform=3`,
@@ -476,16 +514,21 @@ class HotManga extends ComicSource {
                 throw __wbHttpErr(comicData)
             }
             let comic_id = JSON.parse(comicData.body).results.comic.uuid
-            let res = await Network.post(
+            const postCollect = (tok) => Network.post(
                 `${this.apiUrl}/api/v3/member/collect/comic`,
                 {
                     ...this.headers,
                     "Content-Type": "application/x-www-form-urlencoded;charset=utf-8",
                 },
-                `comic_id=${comic_id}&is_collect=${is_collect}&authorization=Token+${token}`
+                `comic_id=${comic_id}&is_collect=${is_collect}&authorization=Token+${tok}`
             )
+            let res = await postCollect(token)
             if (res.status === 401) {
-                throw `Login expired`;
+                const nextTok = await this._tryReLogin();
+                if (nextTok) res = await postCollect(nextTok);
+            }
+            if (res.status === 401) {
+                throw `登录状态已失效，请重新登录热辣漫画账号`;
             }
             if (res.status !== 200) {
                 throw __wbHttpErr(res)
@@ -494,14 +537,21 @@ class HotManga extends ComicSource {
         },
 
         loadComics: async (page, folder) => {
+            if (!this._resolveToken()) await this._tryReLogin();
             let ordering = this.loadSetting('favorites_ordering') || '-datetime_updated';
-            var res = await Network.get(
+            const fetchList = () => Network.get(
                 `${this.apiUrl}/api/v3/member/collect/comics?limit=30&offset=${(page - 1) * 30}&free_type=1&ordering=${ordering}`,
                 this.headers
             )
+            var res = await fetchList()
 
             if (res.status === 401) {
-                throw `Login expired`
+                const nextTok = await this._tryReLogin();
+                if (nextTok) res = await fetchList();
+            }
+
+            if (res.status === 401) {
+                throw `登录状态已失效，请重新登录热辣漫画账号`
             }
 
             if (res.status !== 200) {
