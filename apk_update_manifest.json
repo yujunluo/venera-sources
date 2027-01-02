@@ -1,66 +1,72 @@
 {
   "versionName": "1.16.16",
-  "buildCode": 437,
-  "releaseTag": "1.16.16+437",
-  "publishedAt": "2027-01-02T17:26:52.471Z",
-  "targetSha256": "aac2300c33e6d0caaa16185a7d401716c62abd57358066f8d4ec53a3e597cbe8",
-  "fullApkSize": 25725765,
-  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.16-437-arm64.apk",
+  "buildCode": 438,
+  "releaseTag": "1.16.16+438",
+  "publishedAt": "2027-01-02T18:07:35.279Z",
+  "targetSha256": "adb74c78a1099f04181091e9d6d5bcfb62ca585c287d40a22b417ba5f53612d8",
+  "fullApkSize": 25729053,
+  "fullApkUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/venera-1.16.16-438-arm64.apk",
   "highlights": [
-    "新增超分面积积分重采样着色器消除2K屏细微横纹",
-    "修复超分开启时连续阅读双层离屏重采样与缩放滤波阈值",
-    "长按AI超分面板新增抗横纹采样与显卡直算双兜底开关",
-    "骁龙NPU新增平滑区行奇偶自检异常自动无缝回退显卡"
+    "长按 AI 超分可一键诊断当前页横纹",
+    "对比 NPU、显卡与压缩前后的亮度差异",
+    "支持保存或分享纯文字报告，不含漫画图片"
   ],
   "deltas": [
     {
+      "baseSha256": "aac2300c33e6d0caaa16185a7d401716c62abd57358066f8d4ec53a3e597cbe8",
+      "baseTag": "1.16.16+437",
+      "patchSize": 10573074,
+      "patchSha256": "233d4bfd0a85c9c9f0f94accf5a78de6578a27be8a57411f157a81f06d93fac0",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-437-to-438.vdelta"
+    },
+    {
       "baseSha256": "adbee642af5c4dc2504360ec54d38081dd4f2a88802f2ca0646f9fe02f7dd3a0",
       "baseTag": "1.16.15+436",
-      "patchSize": 10554726,
-      "patchSha256": "2c1102eb57864e28b616e1a7173afb4910f97dba11f6204cb9ab3a376399abee",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-436-to-437.vdelta"
+      "patchSize": 10577718,
+      "patchSha256": "195a574b7d1dc0e46b0cf6fa07ef022db004feed2e040f2d9fcb7f9bc9bb9ac6",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-436-to-438.vdelta"
     },
     {
       "baseSha256": "77bf18ee4e0500e5e37fe768f9356bef223b3026146ad5dd50adf0d18f810632",
       "baseTag": "1.16.15+435",
-      "patchSize": 10555015,
-      "patchSha256": "e3ff0df579251d5975bb46997b1cb619876b2cf340bec329a7b139da9f8d2440",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-435-to-437.vdelta"
+      "patchSize": 10577629,
+      "patchSha256": "bf9add31c0202cd3a86a54efe2297ea84571e0319341f52706480b8c6fef145a",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-435-to-438.vdelta"
     },
     {
       "baseSha256": "db76f332508b6b1cf304b974a979e0ee36491413396d758ae7925d911a0a755a",
       "baseTag": "1.16.15+434",
-      "patchSize": 10579076,
-      "patchSha256": "2c62a0f06a0e37ebf5629f7fca4496bfa6e048fe5cf8e43f611f440a178e815a",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-434-to-437.vdelta"
+      "patchSize": 10602063,
+      "patchSha256": "01d8dce1247b429131c31c4e08369d8691e8429ea2f014f9608bf6eb53b0f222",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-434-to-438.vdelta"
     },
     {
       "baseSha256": "311fda9dc11c87cf1a256342dfd1f11b24ac97214a0b827f4ce269cf9c363af9",
       "baseTag": "1.16.14+433",
-      "patchSize": 10579049,
-      "patchSha256": "ad353c767e80c27f10f849762f9f8a74363304dc29b0af9e38ce42a8258d01c5",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-433-to-437.vdelta"
+      "patchSize": 10602063,
+      "patchSha256": "d926a5d40457398bce6dea0b14fff05e61d4f74ae468631356dae708403003a2",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-433-to-438.vdelta"
     },
     {
       "baseSha256": "de0aba789e2f82cb21b38f9ea923aab65d96e864fe23d942ca6acc9757875633",
       "baseTag": "1.16.14+432",
-      "patchSize": 10579079,
-      "patchSha256": "341e4eb237b7b392ccc2b17dec7811250c583ee5cac63db751caf17a597aefdc",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-432-to-437.vdelta"
+      "patchSize": 10602091,
+      "patchSha256": "3b9fbbd11e2f7b1f817c8d88423b3f66bee754096bbc6206838c3ca2519da462",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-432-to-438.vdelta"
     },
     {
       "baseSha256": "022d1d04eba11060a994e7dc1b5ebef22eead39eec33786b20f0340e7c8ae9fa",
       "baseTag": "1.16.14+431",
-      "patchSize": 10579051,
-      "patchSha256": "09fc223ff8f3610fe9acab256687e565411dd11f2e2b24cdd3f17d0548e8221d",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-431-to-437.vdelta"
+      "patchSize": 10602044,
+      "patchSha256": "cc62cbf6bab32afbfa3216566b162905c767911acbf4b60379b24d7458956a43",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-431-to-438.vdelta"
     },
     {
       "baseSha256": "2b564316e416865e310c0097fdfc8b377c5747af033e9fe5d27a1f456859f317",
       "baseTag": "1.16.14+430",
-      "patchSize": 10579059,
-      "patchSha256": "39563b465173316a2d83b9457d894258f1bcedac8326b5d9d674c22679f43f57",
-      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-430-to-437.vdelta"
+      "patchSize": 10602086,
+      "patchSha256": "cd16d1900665dc95be44a8099cef296a4667350f857a00afff13088abc73bad2",
+      "patchUrl": "https://github.com/yujunluo/venera-sources/releases/download/apk-latest/delta-430-to-438.vdelta"
     }
   ]
 }
